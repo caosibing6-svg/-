@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegendAI - 高频问题汇总与统计</title>
+<style>
+:root {
+  --primary: #4F6EF7; --primary-dark: #3D5BD6; --primary-light: #5B7BF9;
+  --accent: #00B8D9; --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5; --bg-card: #FFFFFF; --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF; --sidebar-border: #E8ECF1; --header-bg: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #5A6B85; --text-muted: #94A3B8;
+  --border: #E2E8F0; --card-radius: 12px; --sidebar-w: 240px; --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:var(--bg-dark);color:var(--text-primary);min-height:100vh;}
+.header{position:fixed;top:0;left:0;right:0;height:var(--header-h);background:var(--header-bg);border-bottom:1px solid var(--sidebar-border);display:flex;align-items:center;padding:0 20px;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.header-logo{display:flex;align-items:center;gap:10px;width:var(--sidebar-w);}
+.header-logo span{font-size:16px;font-weight:700;color:var(--primary);}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:16px;}
+.header-right .user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:600;}
+.sidebar{position:fixed;top:var(--header-h);left:0;width:var(--sidebar-w);height:calc(100vh - var(--header-h));background:var(--sidebar-bg);border-right:1px solid var(--sidebar-border);overflow-y:auto;padding:12px 0;z-index:99;}
+.nav-group-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;padding:8px 20px 4px;letter-spacing:0.5px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;margin:2px 8px;border-radius:8px;font-size:13px;color:var(--text-secondary);cursor:pointer;transition:var(--transition);text-decoration:none;border:none;background:none;width:calc(100% - 16px);text-align:left;}
+.nav-item:hover{background:var(--bg-hover);color:var(--primary);}
+.nav-item.active{background:var(--bg-hover);color:var(--primary);font-weight:600;}
+.nav-item .nav-icon{width:18px;height:18px;opacity:0.6;}
+.nav-item.active .nav-icon{opacity:1;}
+.sidebar-footer{position:sticky;bottom:0;background:var(--sidebar-bg);padding:12px 20px;border-top:1px solid var(--sidebar-border);font-size:11px;color:var(--text-muted);}
+.sidebar-footer .status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#22C55E;margin-right:6px;}
+.main{margin-left:var(--sidebar-w);padding-top:var(--header-h);min-height:100vh;}
+.content{padding:20px 24px;max-width:1400px;}
+.breadcrumb{font-size:13px;color:var(--text-muted);margin-bottom:16px;display:flex;gap:6px;align-items:center;}
+.breadcrumb a{color:var(--primary);text-decoration:none;}
+.page-title{font-size:20px;font-weight:700;margin-bottom:20px;}
+.stat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--bg-card);border-radius:var(--card-radius);padding:20px;box-shadow:var(--glow);border:1px solid var(--border);}
+.stat-card .stat-label{font-size:12px;color:var(--text-muted);margin-bottom:8px;}
+.stat-card .stat-value{font-size:28px;font-weight:700;}
+.stat-card .stat-sub{font-size:12px;color:var(--text-secondary);margin-top:4px;}
+.card{background:var(--bg-card);border-radius:var(--card-radius);padding:24px;box-shadow:var(--glow);border:1px solid var(--border);margin-bottom:24px;}
+.card-title{font-size:15px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.filter-bar{display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;}
+.form-input{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text-secondary);outline:none;width:180px;}
+.form-input:focus{border-color:var(--primary);}
+.form-select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text-secondary);background:#fff;cursor:pointer;}
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;border:none;font-weight:500;transition:var(--transition);display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-outline-sm{padding:4px 10px;font-size:12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;color:var(--text-secondary);transition:var(--transition);}
+.btn-outline-sm:hover{background:var(--bg-hover);color:var(--primary);border-color:var(--primary);}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500;}
+.tag-blue{background:#DBEAFE;color:#2563EB;}
+.tag-green{background:#D1FAE5;color:#059669;}
+.tag-red{background:#FEE2E2;color:#DC2626;}
+.tag-orange{background:#FEF3C7;color:#D97706;}
+.tag-purple{background:#EDE9FE;color:#7C3AED;}
+.toggle{position:relative;display:inline-block;width:44px;height:24px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#CBD5E1;transition:.3s;border-radius:24px;}
+.toggle .slider:before{content:'';position:absolute;height:18px;width:18px;left:3px;bottom:3px;background:#fff;transition:.3s;border-radius:50%;}
+.toggle input:checked+.slider{background:var(--primary);}
+.toggle input:checked+.slider:before{transform:translateX(20px);}
+.rank-badge{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.rank-gold{background:linear-gradient(135deg,#F59E0B,#FCD34D);}
+.rank-silver{background:linear-gradient(135deg,#94A3B8,#CBD5E1);color:#475569;}
+.rank-bronze{background:linear-gradient(135deg,#B45309,#F59E0B);}
+.rank-normal{background:var(--bg-dark);color:var(--text-secondary);font-weight:500;}
+.question-item{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;background:var(--bg-card);transition:var(--transition);}
+.question-item:hover{border-color:var(--primary);box-shadow:0 2px 8px rgba(79,110,247,0.1);}
+.question-item .q-text{flex:1;font-size:14px;color:var(--text-primary);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.question-item .q-text:hover{color:var(--primary);}
+.question-item .q-meta{display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px;color:var(--text-muted);}
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+.modal-overlay.show{opacity:1;pointer-events:auto;}
+.modal{background:var(--bg-card);border-radius:16px;padding:28px;width:600px;max-width:90vw;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.15);}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:20px;}
+.modal .close-btn{float:right;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);}
+.similar-q{padding:8px 12px;background:var(--bg-dark);border-radius:6px;margin-bottom:6px;font-size:12px;color:var(--text-secondary);}
+.stars{color:#F59E0B;font-size:14px;}
+.toast{position:fixed;top:20px;right:20px;background:#22C55E;color:#fff;padding:12px 20px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transform:translateY(-10px);transition:opacity 0.3s,transform 0.3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+@media(max-width:1200px){.stat-cards{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    <span>LegendAI</span>
+  </div>
+  <div class="header-right">
+    <span style="font-size:13px;color:var(--text-secondary);">管理员</span>
+    <div class="user-avatar">王</div>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-group-title">概览</div>
+  <a class="nav-item" href="#"><span class="nav-icon">📊</span> 工作台</a>
+  <div class="nav-group-title">智能体管理</div>
+  <a class="nav-item" href="#"><span class="nav-icon">🤖</span> 智能体列表</a>
+  <a class="nav-item" href="#"><span class="nav-icon">📋</span> 任务配置</a>
+  <div class="nav-group-title">知识库</div>
+  <a class="nav-item" href="#"><span class="nav-icon">📚</span> 知识库管理</a>
+  <a class="nav-item" href="#"><span class="nav-icon">🔍</span> 检索测试</a>
+  <div class="nav-group-title">AI调用统计</div>
+  <a class="nav-item" href="#"><span class="nav-icon">🎙️</span> TTS/ASR消耗统计</a>
+  <a class="nav-item" href="#"><span class="nav-icon">🪙</span> Token消耗统计</a>
+  <a class="nav-item" href="#"><span class="nav-icon">🔀</span> 智能体调度消耗</a>
+  <a class="nav-item" href="#"><span class="nav-icon">💬</span> 回复类型统计</a>
+  <div class="nav-group-title">用户统计</div>
+  <a class="nav-item" href="#"><span class="nav-icon">📱</span> 小程序使用人数/次数</a>
+  <a class="nav-item active" href="#"><span class="nav-icon">❓</span> 高频问题汇总与统计</a>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span> 系统运行正常</div>
+    <div style="margin-top:4px;">v2.4.1</div>
+  </div>
+</aside>
+
+<main class="main">
+<div class="content">
+
+<div class="breadcrumb">
+  <a href="#">LegendAI</a> <span style="color:var(--text-muted);">›</span>
+  <a href="#">数据运营</a> <span style="color:var(--text-muted);">›</span>
+  <span>高频问题汇总与统计</span>
+</div>
+<h1 class="page-title">高频问题汇总与统计</h1>
+
+<div class="stat-cards">
+  <div class="stat-card">
+    <div class="stat-label">总问题数（本月）</div>
+    <div class="stat-value" style="color:var(--primary);">45,678</div>
+    <div class="stat-sub">较上月 +12.5%</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">已收录FAQ率</div>
+    <div class="stat-value" style="color:#22C55E;">67.8%</div>
+    <div class="stat-sub">Top 10 问题中 6 条已收录</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">平均解决率</div>
+    <div class="stat-value" style="color:var(--accent);">86.3%</div>
+    <div class="stat-sub">含知识引用+直接回答</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filter-bar">
+    <input type="text" class="form-input" placeholder="关键词搜索..." oninput="filterQuestions(this.value)">
+    <select class="form-select">
+      <option>全部知识库</option>
+      <option>文旅知识库</option>
+      <option>客服FAQ</option>
+      <option>景区导览库</option>
+    </select>
+    <input type="date" value="2026-05-18" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
+    <span style="color:var(--text-muted);font-size:12px;">-</span>
+    <input type="date" value="2026-05-25" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
+    <select class="form-select">
+      <option>全部类型</option>
+      <option>知识库引用</option>
+      <option>直接回答</option>
+      <option>无法回答</option>
+    </select>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Top 10 高频问题排行</div>
+
+  <div class="question-item" data-keyword="门票价格 景区 票价">
+    <div class="rank-badge rank-gold">1</div>
+    <span class="q-text" onclick="openModal('景区门票价格是多少？有哪些优惠政策？','文旅知识库','16,845次','2026-05-25 14:32')">景区门票价格是多少？有哪些优惠政策？</span>
+    <div class="q-meta">
+      <span>16,845次</span>
+      <span class="tag tag-blue">文旅知识库</span>
+      <span style="font-size:11px;">05-25 14:32</span>
+      <label class="toggle" title="已收录FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" checked onchange="toggleFaq(this,'景区门票价格是多少？有哪些优惠政策？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-green" style="margin-left:4px;">已收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="营业时间 开放时间 几点">
+    <div class="rank-badge rank-silver">2</div>
+    <span class="q-text" onclick="openModal('景区营业时间是几点到几点？节假日有什么调整？','文旅知识库','12,432次','2026-05-25 13:18')">景区营业时间是几点到几点？节假日有什么调整？</span>
+    <div class="q-meta">
+      <span>12,432次</span>
+      <span class="tag tag-blue">文旅知识库</span>
+      <span style="font-size:11px;">05-25 13:18</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" checked onchange="toggleFaq(this,'景区营业时间是几点到几点？节假日有什么调整？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-green" style="margin-left:4px;">已收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="停车 停车场 停车费">
+    <div class="rank-badge rank-bronze">3</div>
+    <span class="q-text" onclick="openModal('景区附近哪里可以停车？停车费怎么收？','景区导览库','10,876次','2026-05-25 11:45')">景区附近哪里可以停车？停车费怎么收？</span>
+    <div class="q-meta">
+      <span>10,876次</span>
+      <span class="tag tag-purple">景区导览库</span>
+      <span style="font-size:11px;">05-25 11:45</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" checked onchange="toggleFaq(this,'景区附近哪里可以停车？停车费怎么收？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-green" style="margin-left:4px;">已收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="导览 语音导览 导游">
+    <div class="rank-badge rank-normal">4</div>
+    <span class="q-text" onclick="openModal('有没有语音导览服务？怎么使用？','景区导览库','8,234次','2026-05-25 10:22')">有没有语音导览服务？怎么使用？</span>
+    <div class="q-meta">
+      <span>8,234次</span>
+      <span class="tag tag-purple">景区导览库</span>
+      <span style="font-size:11px;">05-25 10:22</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" checked onchange="toggleFaq(this,'有没有语音导览服务？怎么使用？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-green" style="margin-left:4px;">已收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="行李 寄存 存包">
+    <div class="rank-badge rank-normal">5</div>
+    <span class="q-text" onclick="openModal('景区有行李寄存的地方吗？费用多少？','客服FAQ','7,654次','2026-05-25 09:18')">景区有行李寄存的地方吗？费用多少？</span>
+    <div class="q-meta">
+      <span>7,654次</span>
+      <span class="tag tag-orange">客服FAQ</span>
+      <span style="font-size:11px;">05-25 09:18</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" checked onchange="toggleFaq(this,'景区有行李寄存的地方吗？费用多少？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-green" style="margin-left:4px;">已收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="天气 今天 明天 预报">
+    <div class="rank-badge rank-normal">6</div>
+    <span class="q-text" onclick="openModal('今天景区天气怎么样？适合游玩吗？','文旅知识库','6,521次','2026-05-25 08:56')">今天景区天气怎么样？适合游玩吗？</span>
+    <div class="q-meta">
+      <span>6,521次</span>
+      <span class="tag tag-blue">文旅知识库</span>
+      <span style="font-size:11px;">05-25 08:56</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" checked onchange="toggleFaq(this,'今天景区天气怎么样？适合游玩吗？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-green" style="margin-left:4px;">已收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="附近 景点 周边 推荐">
+    <div class="rank-badge rank-normal">7</div>
+    <span class="q-text" onclick="openModal('景区周边还有什么好玩的推荐吗？','文旅知识库','5,890次','2026-05-24 22:15')">景区周边还有什么好玩的推荐吗？</span>
+    <div class="q-meta">
+      <span>5,890次</span>
+      <span class="tag tag-blue">文旅知识库</span>
+      <span style="font-size:11px;">05-24 22:15</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" onchange="toggleFaq(this,'景区周边还有什么好玩的推荐吗？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-orange" style="margin-left:4px;">未收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="拍照 照相 自拍 打卡">
+    <div class="rank-badge rank-normal">8</div>
+    <span class="q-text" onclick="openModal('景区最佳拍照打卡点在哪里？','景区导览库','5,432次','2026-05-24 20:42')">景区最佳拍照打卡点在哪里？</span>
+    <div class="q-meta">
+      <span>5,432次</span>
+      <span class="tag tag-purple">景区导览库</span>
+      <span style="font-size:11px;">05-24 20:42</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" onchange="toggleFaq(this,'景区最佳拍照打卡点在哪里？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-orange" style="margin-left:4px;">未收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="美食 吃饭 餐厅 餐饮">
+    <div class="rank-badge rank-normal">9</div>
+    <span class="q-text" onclick="openModal('景区里面有什么好吃的？有什么特色美食推荐？','文旅知识库','4,876次','2026-05-24 18:34')">景区里面有什么好吃的？有什么特色美食推荐？</span>
+    <div class="q-meta">
+      <span>4,876次</span>
+      <span class="tag tag-blue">文旅知识库</span>
+      <span style="font-size:11px;">05-24 18:34</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" onchange="toggleFaq(this,'景区里面有什么好吃的？有什么特色美食推荐？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-orange" style="margin-left:4px;">未收录</span>
+    </div>
+  </div>
+
+  <div class="question-item" data-keyword="退票 退款 退改">
+    <div class="rank-badge rank-normal">10</div>
+    <span class="q-text" onclick="openModal('门票可以退票吗？退票规则是什么？','客服FAQ','4,210次','2026-05-24 16:22')">门票可以退票吗？退票规则是什么？</span>
+    <div class="q-meta">
+      <span>4,210次</span>
+      <span class="tag tag-orange">客服FAQ</span>
+      <span style="font-size:11px;">05-24 16:22</span>
+      <label class="toggle" title="收录到FAQ" onclick="event.stopPropagation()">
+        <input type="checkbox" onchange="toggleFaq(this,'门票可以退票吗？退票规则是什么？')">
+        <span class="slider"></span>
+      </label>
+      <span class="tag tag-orange" style="margin-left:4px;">未收录</span>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Top 5 问题 7天出现频次趋势</div>
+  <svg width="100%" height="270" viewBox="0 0 800 270">
+    <line x1="60" y1="230" x2="780" y2="230" stroke="var(--border)" stroke-width="1"/>
+    <line x1="60" y1="185" x2="780" y2="185" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+    <line x1="60" y1="140" x2="780" y2="140" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+    <line x1="60" y1="95" x2="780" y2="95" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+    <line x1="60" y1="50" x2="780" y2="50" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+    <text x="55" y="234" font-size="9" fill="var(--text-muted)" text-anchor="end">0</text>
+    <text x="55" y="189" font-size="9" fill="var(--text-muted)" text-anchor="end">1K</text>
+    <text x="55" y="144" font-size="9" fill="var(--text-muted)" text-anchor="end">2K</text>
+    <text x="55" y="99" font-size="9" fill="var(--text-muted)" text-anchor="end">3K</text>
+    <text x="55" y="54" font-size="9" fill="var(--text-muted)" text-anchor="end">4K</text>
+
+    <!-- Bar groups per day -->
+    <!-- 05-19 -->
+    <rect x="84" y="116" width="14" height="114" rx="2" fill="var(--primary)" opacity="0.8"/>
+    <rect x="100" y="148" width="14" height="82" rx="2" fill="#00B8D9" opacity="0.8"/>
+    <rect x="116" y="168" width="14" height="62" rx="2" fill="#7C4DFF" opacity="0.8"/>
+    <rect x="132" y="186" width="14" height="44" rx="2" fill="#F59E0B" opacity="0.8"/>
+    <rect x="148" y="198" width="14" height="32" rx="2" fill="#22C55E" opacity="0.7"/>
+
+    <!-- 05-20 -->
+    <rect x="214" y="104" width="14" height="126" rx="2" fill="var(--primary)" opacity="0.8"/>
+    <rect x="230" y="140" width="14" height="90" rx="2" fill="#00B8D9" opacity="0.8"/>
+    <rect x="246" y="162" width="14" height="68" rx="2" fill="#7C4DFF" opacity="0.8"/>
+    <rect x="262" y="180" width="14" height="50" rx="2" fill="#F59E0B" opacity="0.8"/>
+    <rect x="278" y="194" width="14" height="36" rx="2" fill="#22C55E" opacity="0.7"/>
+
+    <!-- 05-21 -->
+    <rect x="344" y="92" width="14" height="138" rx="2" fill="var(--primary)" opacity="0.85"/>
+    <rect x="360" y="135" width="14" height="95" rx="2" fill="#00B8D9" opacity="0.85"/>
+    <rect x="376" y="158" width="14" height="72" rx="2" fill="#7C4DFF" opacity="0.85"/>
+    <rect x="392" y="176" width="14" height="54" rx="2" fill="#F59E0B" opacity="0.85"/>
+    <rect x="408" y="190" width="14" height="40" rx="2" fill="#22C55E" opacity="0.75"/>
+
+    <!-- 05-22 -->
+    <rect x="474" y="86" width="14" height="144" rx="2" fill="var(--primary)" opacity="0.9"/>
+    <rect x="490" y="130" width="14" height="100" rx="2" fill="#00B8D9" opacity="0.9"/>
+    <rect x="506" y="152" width="14" height="78" rx="2" fill="#7C4DFF" opacity="0.9"/>
+    <rect x="522" y="170" width="14" height="60" rx="2" fill="#F59E0B" opacity="0.9"/>
+    <rect x="538" y="185" width="14" height="45" rx="2" fill="#22C55E" opacity="0.8"/>
+
+    <!-- 05-23 -->
+    <rect x="604" y="80" width="14" height="150" rx="2" fill="var(--primary)" opacity="0.95"/>
+    <rect x="620" y="125" width="14" height="105" rx="2" fill="#00B8D9" opacity="0.95"/>
+    <rect x="636" y="148" width="14" height="82" rx="2" fill="#7C4DFF" opacity="0.95"/>
+    <rect x="652" y="165" width="14" height="65" rx="2" fill="#F59E0B" opacity="0.95"/>
+    <rect x="668" y="180" width="14" height="50" rx="2" fill="#22C55E" opacity="0.85"/>
+
+    <!-- 05-24 -->
+    <rect x="734" y="72" width="14" height="158" rx="2" fill="var(--primary)" opacity="1"/>
+    <rect x="750" y="120" width="14" height="110" rx="2" fill="#00B8D9" opacity="1"/>
+    <rect x="766" y="142" width="14" height="88" rx="2" fill="#7C4DFF" opacity="1"/>
+
+    <!-- X labels -->
+    <text x="82" y="250" font-size="9" fill="var(--text-muted)">05-19</text>
+    <text x="212" y="250" font-size="9" fill="var(--text-muted)">05-20</text>
+    <text x="342" y="250" font-size="9" fill="var(--text-muted)">05-21</text>
+    <text x="472" y="250" font-size="9" fill="var(--text-muted)">05-22</text>
+    <text x="602" y="250" font-size="9" fill="var(--text-muted)">05-23</text>
+    <text x="732" y="250" font-size="9" fill="var(--text-muted)">05-24</text>
+
+    <!-- Legend -->
+    <rect x="550" y="8" width="10" height="10" rx="2" fill="var(--primary)" opacity="0.8"/>
+    <text x="565" y="17" font-size="9" fill="var(--text-secondary)">门票价格</text>
+    <rect x="615" y="8" width="10" height="10" rx="2" fill="#00B8D9" opacity="0.8"/>
+    <text x="630" y="17" font-size="9" fill="var(--text-secondary)">营业时间</text>
+    <rect x="680" y="8" width="10" height="10" rx="2" fill="#7C4DFF" opacity="0.8"/>
+    <text x="695" y="17" font-size="9" fill="var(--text-secondary)">停车</text>
+    <rect x="728" y="8" width="10" height="10" rx="2" fill="#F59E0B" opacity="0.8"/>
+    <text x="743" y="17" font-size="9" fill="var(--text-secondary)">导览</text>
+    <rect x="770" y="8" width="10" height="10" rx="2" fill="#22C55E" opacity="0.8"/>
+    <text x="785" y="17" font-size="9" fill="var(--text-secondary)">行李</text>
+  </svg>
+</div>
+
+</div>
+</main>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modalTitle"></div>
+    <div style="margin-bottom:16px;">
+      <div style="display:flex;gap:12px;margin-bottom:12px;">
+        <span class="tag tag-blue" id="modalKB"></span>
+        <span style="font-size:12px;color:var(--text-muted);" id="modalCount"></span>
+        <span style="font-size:12px;color:var(--text-muted);" id="modalTime"></span>
+      </div>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;font-weight:600;">相似问题</div>
+      <div class="similar-q">类似的变体怎么问？有别的叫法吗？</div>
+      <div class="similar-q">用英文怎么说这句话？</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;margin-top:12px;font-weight:600;">用户追问（高频）</div>
+      <div class="similar-q">有没有更详细的信息？</div>
+      <div class="similar-q">能帮我查一下最新的吗？</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;margin-top:12px;font-weight:600;">回答质量评分</div>
+      <div class="stars">★★★★☆ <span style="color:var(--text-muted);font-size:12px;">4.2 / 5.0</span></div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">用户满意度：82.5% | 有用投票：1,234 | 无帮助：267</div>
+    </div>
+    <button class="btn btn-primary" onclick="showToast('问题已收录到FAQ库');closeModal();">收录到FAQ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function toggleFaq(cb, question) {
+  if(cb.checked) {
+    showToast('「'+question+'」已收录到FAQ');
+    cb.parentElement.parentElement.querySelector('.tag-green')?.remove();
+    var s=document.createElement('span');s.className='tag tag-green';s.textContent='已收录';s.style.marginLeft='4px';cb.parentElement.parentElement.appendChild(s);
+    var old=cb.parentElement.parentElement.querySelector('.tag-orange');if(old)old.remove();
+  } else {
+    showToast('已取消「'+question+'」的FAQ收录');
+    cb.parentElement.parentElement.querySelector('.tag-green')?.remove();
+    var s=document.createElement('span');s.className='tag tag-orange';s.textContent='未收录';s.style.marginLeft='4px';cb.parentElement.parentElement.appendChild(s);
+  }
+}
+
+function openModal(question, kb, count, time) {
+  document.getElementById('modalTitle').textContent = question;
+  document.getElementById('modalKB').textContent = kb;
+  document.getElementById('modalCount').textContent = count;
+  document.getElementById('modalTime').textContent = '最近出现：' + time;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function filterQuestions(kw) {
+  var items = document.querySelectorAll('.question-item');
+  items.forEach(function(item) {
+    var text = item.getAttribute('data-keyword').toLowerCase();
+    if(kw === '' || text.indexOf(kw.toLowerCase()) >= 0) {
+      item.style.display = 'flex';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+
+function showToast(m) {
+  var t = document.getElementById('toast');
+  t.textContent = m;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show') }, 2000);
+}
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if(e.target === this) closeModal();
+});
+</script>
+</body>
+</html>

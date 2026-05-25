@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片/视频素材库 - LegendAI 管理控制台</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; display:flex; flex-direction:column; }
+a { text-decoration:none; color:inherit; }
+
+.header { height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; position:fixed; top:0; left:0; right:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+.header-left { display:flex; align-items:center; gap:8px; }
+.header-logo { font-size:18px; font-weight:700; letter-spacing:-0.3px; background:linear-gradient(135deg,var(--primary),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header-logo-sub { font-size:12px; color:var(--text-muted); margin-left:2px; }
+.header-breadcrumb { display:flex; align-items:center; margin-left:32px; gap:6px; font-size:13px; color:var(--text-secondary); }
+.header-breadcrumb span { color:var(--text-muted); }
+.header-breadcrumb .current { color:var(--text-primary); font-weight:500; }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-btn { width:34px; height:34px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:var(--transition); position:relative; }
+.header-btn:hover { background:var(--bg-hover); border-color:var(--primary); }
+.header-btn .badge { position:absolute; top:-4px; right:-4px; width:18px; height:18px; background:#EF4444; color:#fff; font-size:10px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.header-avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; cursor:pointer; }
+
+.layout { display:flex; margin-top:var(--header-h); min-height:calc(100vh - var(--header-h)); }
+.sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); flex-shrink:0; overflow-y:auto; padding:12px 0; position:fixed; left:0; top:var(--header-h); bottom:0; }
+.sidebar .nav-group { margin-bottom:4px; }
+.sidebar .nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; padding:8px 16px 4px; letter-spacing:0.5px; }
+.sidebar .nav-item { display:flex; align-items:center; gap:10px; padding:9px 16px; font-size:13px; color:var(--text-secondary); cursor:pointer; transition:var(--transition); border-left:3px solid transparent; position:relative; }
+.sidebar .nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+.sidebar .nav-item.active { background:linear-gradient(90deg,rgba(79,110,247,0.12),rgba(124,77,255,0.06)); color:var(--primary); font-weight:500; border-left-color:var(--primary); }
+.sidebar .nav-item .arrow { margin-left:auto; font-size:10px; transition:var(--transition); }
+.sidebar .nav-sub { padding-left:24px; }
+.sidebar .nav-sub .nav-item { font-size:12px; padding:7px 16px; }
+.main { margin-left:var(--sidebar-w); flex:1; padding:24px; overflow-y:auto; }
+
+.card { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:var(--glow); border:1px solid var(--border); }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); white-space:nowrap; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; }
+.btn-primary:hover { box-shadow:0 4px 14px rgba(79,110,247,0.35); transform:translateY(-1px); }
+.btn-primary:disabled { opacity:0.5; cursor:not-allowed; transform:none; box-shadow:none; }
+.btn-secondary { background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--bg-hover); border-color:var(--primary); }
+.btn-ghost { background:transparent; color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-hover); color:var(--primary); }
+.btn-danger { background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; }
+.btn-danger:hover { background:#FEE2E2; }
+.btn-sm { padding:4px 10px; font-size:12px; }
+.form-select { padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); outline:none; cursor:pointer; transition:var(--transition); }
+.form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.tag { display:inline-flex; align-items:center; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:500; }
+.tag-green { background:#ECFDF5; color:#059669; }
+.tag-blue { background:#EFF6FF; color:#2563EB; }
+.tag-yellow { background:#FFFBEB; color:#D97706; }
+.tag-red { background:#FEF2F2; color:#DC2626; }
+.tag-purple { background:#F5F3FF; color:#7C3AED; }
+.icon-svg { width:16px; height:16px; flex-shrink:0; }
+
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+.stat-card { padding:18px 20px; display:flex; flex-direction:column; gap:6px; }
+.stat-card .stat-label { font-size:12px; color:var(--text-muted); }
+.stat-card .stat-value { font-size:28px; font-weight:700; color:var(--text-primary); }
+
+.filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+
+.media-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+.media-card { border-radius:var(--card-radius); overflow:hidden; border:1px solid var(--border); background:var(--bg-card); transition:var(--transition); cursor:pointer; position:relative; }
+.media-card:hover { box-shadow:0 4px 16px rgba(0,0,0,0.1); transform:translateY(-2px); }
+.media-card.selected { border-color:var(--primary); box-shadow:0 0 0 2px rgba(79,110,247,0.2); }
+.media-card .thumb { height:140px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+.media-card .thumb img { width:100%; height:100%; object-fit:cover; }
+.media-card .thumb .thumb-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+.media-card .thumb .type-badge { position:absolute; top:8px; right:8px; padding:2px 8px; border-radius:12px; font-size:10px; font-weight:500; background:rgba(0,0,0,0.6); color:#fff; }
+.media-card .thumb .select-check { position:absolute; top:8px; left:8px; width:20px; height:20px; border-radius:4px; background:rgba(255,255,255,0.9); border:2px solid var(--border); display:none; align-items:center; justify-content:center; }
+.media-card .thumb .select-check.checked { display:flex; background:var(--primary); border-color:var(--primary); }
+.media-card .thumb .select-check.checked::after { content:'✓'; color:#fff; font-size:12px; font-weight:bold; }
+.media-card.select-mode .thumb .select-check { display:flex; }
+.media-card .thumb .hover-actions { position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent,rgba(0,0,0,0.7)); padding:8px; display:flex; gap:6px; justify-content:center; opacity:0; transition:var(--transition); }
+.media-card:hover .thumb .hover-actions { opacity:1; }
+.media-card .info { padding:10px 12px; }
+.media-card .info .name { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.media-card .info .meta { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:11px; color:var(--text-muted); }
+.media-card .info .meta .size { flex-shrink:0; }
+
+.dropzone { border:2px dashed var(--border); border-radius:var(--card-radius); padding:32px; text-align:center; cursor:pointer; transition:var(--transition); margin-bottom:20px; display:none; }
+.dropzone.show { display:block; }
+.dropzone:hover, .dropzone.drag-over { border-color:var(--primary); background:var(--bg-hover); }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:0 8px 40px rgba(0,0,0,0.2); max-width:90vw; max-height:90vh; overflow:auto; padding:24px; animation:slideUp 0.25s ease; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+.toast-container { position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:12px 20px; border-radius:10px; background:var(--bg-card); box-shadow:0 4px 20px rgba(0,0,0,0.15); font-size:13px; display:flex; align-items:center; gap:8px; animation:toastIn 0.3s ease; }
+.toast.success { border-left:3px solid #10B981; }
+.toast.error { border-left:3px solid #EF4444; }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+@media (max-width:1024px) { .sidebar { display:none; } .main { margin-left:0; } .stats-row { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:640px) { .stats-row { grid-template-columns:1fr; } .media-grid { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    <span class="header-logo">LegendAI</span>
+    <span class="header-logo-sub">管理控制台</span>
+  </div>
+  <div class="header-breadcrumb">
+    <span>LegendAI</span><span>/</span>
+    <span>知识库管理</span><span>/</span>
+    <span class="current">图片/视频素材库</span>
+  </div>
+  <div class="header-right">
+    <button class="header-btn" onclick="showToast('您有2条新通知','info')">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span class="badge">2</span>
+    </button>
+    <div class="header-avatar">李</div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="nav-group-title">智能体知识库管理</div>
+    <div class="nav-item active" style="font-weight:500;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      文档处理
+      <span class="arrow">▼</span>
+    </div>
+    <div class="nav-sub">
+      <div class="nav-item" onclick="location.href='legendai-doc-process.html'">常见问题</div>
+      <div class="nav-item" onclick="location.href='legendai-qa-manage.html'">问答管理</div>
+      <div class="nav-item" onclick="location.href='legendai-local-doc.html'">本地文档上传</div>
+      <div class="nav-item" onclick="location.href='legendai-web-link.html'">网页链接上传</div>
+      <div class="nav-item active">图片/视频素材库</div>
+    </div>
+    <div class="nav-item" onclick="location.href='legendai-version-record.html'">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      知识库状态管理
+      <span class="arrow">▶</span>
+    </div>
+    <div class="nav-group-title">智能体配置中心</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      应用配置
+      <span class="arrow">▶</span>
+    </div>
+    <div class="nav-group-title">场景广场</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      拍照识图
+    </div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">活动配置</div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">投诉配置</div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">地图配置</div>
+    <div class="nav-group-title">智能体数据运营</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      AI调用统计
+    </div>
+    <div class="nav-group-title">平台管理</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      账号创建
+    </div>
+  </aside>
+
+  <main class="main">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <h2 style="font-size:20px;font-weight:700;">图片/视频素材库</h2>
+      <div class="btn-group" style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" id="uploadToggle" onclick="toggleUpload()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          上传素材
+        </button>
+        <button class="btn btn-secondary btn-sm" id="selectModeBtn" onclick="toggleSelectMode()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>
+          批量选择
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="card stat-card"><span class="stat-label">素材总数</span><span class="stat-value">186</span></div>
+      <div class="card stat-card"><span class="stat-label">图片</span><span class="stat-value" style="color:var(--primary);">142</span></div>
+      <div class="card stat-card"><span class="stat-label">视频</span><span class="stat-value" style="color:var(--accent2);">44</span></div>
+      <div class="card stat-card"><span class="stat-label">存储占用</span><span class="stat-value" style="font-size:22px;">3.2 GB</span></div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <select class="form-select" id="typeFilter" onchange="applyFilters()">
+        <option value="">全部类型</option>
+        <option value="image">图片</option>
+        <option value="video">视频</option>
+      </select>
+      <select class="form-select" id="kbFilter" onchange="applyFilters()">
+        <option value="">全部知识库</option>
+        <option value="景区知识库">景区知识库</option>
+        <option value="产品知识库">产品知识库</option>
+        <option value="运营知识库">运营知识库</option>
+      </select>
+      <span style="font-size:12px;color:var(--text-muted);margin-left:auto;" id="resultCount"></span>
+    </div>
+
+    <!-- Batch actions -->
+    <div style="display:flex;gap:8px;margin-bottom:12px;display:none;" id="batchActions">
+      <button class="btn btn-danger btn-sm" onclick="batchDelete()">批量删除</button>
+      <button class="btn btn-secondary btn-sm" onclick="batchMove()">批量移动</button>
+      <span style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;" id="selectedCount"></span>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="cancelSelect()">取消选择</button>
+    </div>
+
+    <!-- Upload Zone -->
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+      <svg style="width:40px;height:40px;color:var(--primary);margin:0 auto 8px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <div style="font-weight:500;margin-bottom:4px;">拖拽图片或视频到此处上传</div>
+      <div style="font-size:12px;color:var(--text-muted);">支持 JPG、PNG、GIF、MP4、MOV 格式，单文件最大 200MB</div>
+    </div>
+    <input type="file" id="fileInput" multiple accept="image/*,video/*" style="display:none;" onchange="handleUpload(this.files)">
+
+    <!-- Media Grid -->
+    <div class="media-grid" id="mediaGrid"></div>
+
+    <!-- Preview Modal -->
+    <div class="modal-overlay" id="previewModal" style="display:none;" onclick="closePreview()">
+      <div class="modal" style="width:680px;text-align:center;" onclick="event.stopPropagation()">
+        <div id="previewContent"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const gradientPairs = [
+  ['#FF6B6B','#EE5A5A'],['#4ECDC4','#44B3AB'],['#45B7D1','#3AA1B9'],
+  ['#96CEB4','#7DB89E'],['#FFEAA7','#E8D490'],['#DDA0DD','#C58BC5'],
+  ['#98D8C8','#7EBFAC'],['#F7DC6F','#DCC158'],['#BB8FCE','#A674B9'],
+  ['#85C1E9','#6BA8D0'],['#F8C471','#DFAE5A'],['#82E0AA','#6AC892']
+];
+
+let mediaData = [
+  {id:1,name:'景区大门全景.jpg',type:'image',size:'4.2 MB',format:'JPG',kb:'景区知识库',time:'2026-05-20',color:0},
+  {id:2,name:'导览点位标识图.png',type:'image',size:'1.8 MB',format:'PNG',kb:'景区知识库',time:'2026-05-19',color:1},
+  {id:3,name:'产品宣传视频.mp4',type:'video',size:'85 MB',format:'MP4',kb:'运营知识库',time:'2026-05-18',color:2},
+  {id:4,name:'游客服务中心.jpg',type:'image',size:'3.5 MB',format:'JPG',kb:'景区知识库',time:'2026-05-17',color:3},
+  {id:5,name:'智能导览演示.mp4',type:'video',size:'120 MB',format:'MP4',kb:'产品知识库',time:'2026-05-16',color:4},
+  {id:6,name:'功能界面截图.png',type:'image',size:'856 KB',format:'PNG',kb:'产品知识库',time:'2026-05-15',color:5},
+  {id:7,name:'景区地图导览.jpg',type:'image',size:'6.8 MB',format:'JPG',kb:'景区知识库',time:'2026-05-14',color:6},
+  {id:8,name:'操作教程视频.mp4',type:'video',size:'200 MB',format:'MOV',kb:'产品知识库',time:'2026-05-13',color:7},
+  {id:9,name:'讲解点位实景.jpg',type:'image',size:'2.1 MB',format:'JPG',kb:'景区知识库',time:'2026-05-12',color:8},
+  {id:10,name:'活动海报素材.png',type:'image',size:'1.5 MB',format:'PNG',kb:'运营知识库',time:'2026-05-11',color:9},
+  {id:11,name:'投诉处理流程图.gif',type:'image',size:'3.2 MB',format:'GIF',kb:'售后知识库',time:'2026-05-10',color:10},
+  {id:12,name:'版本发布宣传.mp4',type:'video',size:'350 MB',format:'MP4',kb:'运营知识库',time:'2026-05-09',color:11}
+];
+
+let selectedIds = new Set();
+let selectMode = false;
+let currentData = [...mediaData];
+
+function getGradient(i) {
+  const [a,b] = gradientPairs[i % gradientPairs.length];
+  return `linear-gradient(135deg,${a},${b})`;
+}
+
+function getTypeIcon(type) {
+  return type === 'image'
+    ? `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`
+    : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"><polygon points="23 7 16 12 23 17"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`;
+}
+
+function renderGrid() {
+  const grid = document.getElementById('mediaGrid');
+  grid.innerHTML = currentData.map(d => {
+    const selected = selectedIds.has(d.id);
+    return `<div class="media-card ${selectMode?'select-mode':''} ${selected?'selected':''}" onclick="${selectMode?`toggleMedia(${d.id})`:`previewMedia(${d.id})`}">
+      <div class="thumb">
+        <div class="thumb-placeholder" style="background:${getGradient(d.color)};">
+          ${getTypeIcon(d.type)}
+        </div>
+        <span class="type-badge">${d.format}</span>
+        <div class="select-check ${selected?'checked':''}"></div>
+        <div class="hover-actions">
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.95);color:var(--text-primary);" onclick="event.stopPropagation();previewMedia(${d.id})">预览</button>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.95);color:var(--text-primary);" onclick="event.stopPropagation();showToast('下载: ${d.name}','success')">下载</button>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.95);color:#DC2626;" onclick="event.stopPropagation();deleteMedia(${d.id})">删除</button>
+        </div>
+      </div>
+      <div class="info">
+        <div class="name" title="${d.name}">${d.name}</div>
+        <div class="meta">
+          <span class="tag ${d.type==='image'?'tag-blue':'tag-purple'}">${d.type==='image'?'图片':'视频'}</span>
+          <span class="size">${d.size}</span>
+          <span>${d.time}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('resultCount').textContent = `共 ${currentData.length} 个素材`;
+}
+
+function applyFilters() {
+  const type = document.getElementById('typeFilter').value;
+  const kb = document.getElementById('kbFilter').value;
+  currentData = mediaData.filter(d => {
+    if (type && d.type !== type) return false;
+    if (kb && d.kb !== kb) return false;
+    return true;
+  });
+  selectedIds.clear();
+  renderGrid();
+}
+
+function toggleUpload() {
+  document.getElementById('dropzone').classList.toggle('show');
+}
+
+function toggleSelectMode() {
+  selectMode = !selectMode;
+  document.getElementById('batchActions').style.display = selectMode ? 'flex' : 'none';
+  if (!selectMode) { selectedIds.clear(); }
+  renderGrid();
+}
+
+function cancelSelect() {
+  selectMode = false;
+  selectedIds.clear();
+  document.getElementById('batchActions').style.display = 'none';
+  renderGrid();
+}
+
+function toggleMedia(id) {
+  if (selectedIds.has(id)) selectedIds.delete(id);
+  else selectedIds.add(id);
+  document.getElementById('selectedCount').textContent = `已选 ${selectedIds.size} 项`;
+  renderGrid();
+}
+
+function previewMedia(id) {
+  const item = mediaData.find(d => d.id === id);
+  if (!item) return;
+  const modal = document.getElementById('previewModal');
+  const content = document.getElementById('previewContent');
+  if (item.type === 'image') {
+    content.innerHTML = `<div style="width:100%;height:300px;display:flex;align-items:center;justify-content:center;background:${getGradient(item.color)};border-radius:8px;">${getTypeIcon(item.type)}</div>
+      <p style="margin-top:12px;font-weight:600;">${item.name}</p><p style="font-size:12px;color:var(--text-muted);">${item.size} | ${item.format}</p>`;
+  } else {
+    content.innerHTML = `<div style="width:100%;height:300px;display:flex;align-items:center;justify-content:center;background:${getGradient(item.color)};border-radius:8px;flex-direction:column;gap:12px;">${getTypeIcon(item.type)}<span style="color:rgba(255,255,255,0.8);font-size:14px;">点击播放</span></div>
+      <p style="margin-top:12px;font-weight:600;">${item.name}</p><p style="font-size:12px;color:var(--text-muted);">${item.size} | ${item.format}</p>`;
+  }
+  modal.style.display = 'flex';
+}
+
+function closePreview() {
+  document.getElementById('previewModal').style.display = 'none';
+}
+
+function deleteMedia(id) {
+  const idx = mediaData.findIndex(d => d.id === id);
+  if (idx > -1) {
+    const name = mediaData[idx].name;
+    mediaData.splice(idx, 1);
+    selectedIds.delete(id);
+    showToast(`已删除: ${name}`, 'success');
+    applyFilters();
+  }
+}
+
+function batchDelete() {
+  if (selectedIds.size === 0) return showToast('请先选择素材', 'error');
+  const count = selectedIds.size;
+  for (let i = mediaData.length - 1; i >= 0; i--) {
+    if (selectedIds.has(mediaData[i].id)) mediaData.splice(i, 1);
+  }
+  selectedIds.clear();
+  cancelSelect();
+  showToast(`已批量删除 ${count} 个素材`, 'success');
+  applyFilters();
+}
+
+function batchMove() {
+  if (selectedIds.size === 0) return showToast('请先选择素材', 'error');
+  const kb = prompt('请输入目标知识库名称（景区知识库/产品知识库/运营知识库/售后知识库）:', '景区知识库');
+  if (!kb) return;
+  const count = selectedIds.size;
+  mediaData.forEach(d => { if (selectedIds.has(d.id)) d.kb = kb; });
+  selectedIds.clear();
+  cancelSelect();
+  showToast(`已将 ${count} 个素材移动到 ${kb}`, 'success');
+  applyFilters();
+}
+
+function handleUpload(files) {
+  if (files.length === 0) return;
+  const kb = document.getElementById('kbFilter').value || '景区知识库';
+  for (const file of files) {
+    const isVideo = file.type.startsWith('video/');
+    mediaData.unshift({
+      id: Math.max(...mediaData.map(d=>d.id), 0) + mediaData.length + 1,
+      name: file.name,
+      type: isVideo ? 'video' : 'image',
+      size: formatSize(file.size),
+      format: file.name.split('.').pop().toUpperCase(),
+      kb,
+      time: new Date().toISOString().substring(0,10),
+      color: Math.floor(Math.random() * gradientPairs.length)
+    });
+  }
+  showToast(`成功添加 ${files.length} 个素材`, 'success');
+  applyFilters();
+}
+
+// Drag & Drop
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  handleUpload(e.dataTransfer.files);
+});
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2800);
+}
+
+renderGrid();
+</script>
+</body>
+</html>

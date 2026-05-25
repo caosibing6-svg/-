@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegendAI - 日志管理</title>
+<style>
+:root {
+  --primary: #4F6EF7; --primary-dark: #3D5BD6; --primary-light: #5B7BF9;
+  --accent: #00B8D9; --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5; --bg-card: #FFFFFF; --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF; --sidebar-border: #E8ECF1; --header-bg: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #5A6B85; --text-muted: #94A3B8;
+  --border: #E2E8F0; --card-radius: 12px; --sidebar-w: 240px; --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+  --danger: #E53E3E; --success: #38A169; --warning: #D69E2E;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC','Microsoft YaHei', sans-serif; background: var(--bg-dark); color: var(--text-primary); min-height:100vh; }
+
+.header { position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; z-index:100; box-shadow:var(--glow); }
+.header-logo { display:flex; align-items:center; gap:10px; margin-right:20px; }
+.header-logo span { font-size:18px; font-weight:700; background:linear-gradient(135deg,var(--primary),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header-breadcrumb { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted); }
+.header-breadcrumb span.current { color:var(--text-primary); font-weight:500; }
+.header-breadcrumb svg { width:14px; height:14px; }
+
+.sidebar { position:fixed; top:var(--header-h); left:0; bottom:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); overflow-y:auto; z-index:99; padding:12px 0 80px; }
+.nav-group { margin-bottom:4px; }
+.nav-group-title { font-size:11px; color:var(--text-muted); padding:8px 20px 4px; text-transform:uppercase; letter-spacing:0.5px; font-weight:600; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:9px 20px; margin:2px 8px; border-radius:8px; font-size:13px; color:var(--text-secondary); cursor:pointer; transition:var(--transition); text-decoration:none; }
+.nav-item:hover { background:var(--bg-hover); color:var(--primary); }
+.nav-item.active { background:rgba(79,110,247,0.1); color:var(--primary); font-weight:600; }
+.nav-item svg { width:16px; height:16px; flex-shrink:0; }
+.sidebar-footer { position:fixed; bottom:0; left:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); border-top:1px solid var(--border); padding:14px 20px; font-size:11px; color:var(--text-muted); z-index:100; }
+.sidebar-footer .dot { width:7px; height:7px; border-radius:50%; background:var(--success); display:inline-block; margin-right:5px; }
+
+.main { margin-left:var(--sidebar-w); margin-top:var(--header-h); padding:24px; min-height:calc(100vh - var(--header-h)); }
+
+/* Stats Cards */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.stat-card { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); padding:18px 20px; box-shadow:var(--glow); display:flex; align-items:center; gap:14px; }
+.stat-icon { width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.stat-icon.blue { background:rgba(79,110,247,0.1); color:var(--primary); }
+.stat-icon.red { background:rgba(229,62,62,0.1); color:var(--danger); }
+.stat-icon.green { background:rgba(56,161,105,0.1); color:var(--success); }
+.stat-icon.orange { background:rgba(214,158,46,0.1); color:var(--warning); }
+.stat-info .stat-value { font-size:22px; font-weight:700; color:var(--text-primary); line-height:1.2; }
+.stat-info .stat-label { font-size:11px; color:var(--text-muted); margin-top:2px; }
+
+/* Card */
+.card { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:var(--glow); border:1px solid var(--border); padding:24px; margin-bottom:24px; }
+.card-title { font-size:15px; font-weight:600; margin-bottom:20px; color:var(--text-primary); display:flex; align-items:center; gap:8px; }
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px; }
+
+.btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); font-family:inherit; text-decoration:none; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 14px rgba(79,110,247,0.35); }
+.btn-secondary { background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); }
+.btn-secondary:hover { border-color:var(--primary); color:var(--primary); background:var(--bg-hover); }
+.btn-ghost { background:transparent; color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-hover); color:var(--primary); }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-danger:hover { opacity:0.9; }
+.btn-sm { padding:5px 10px; font-size:12px; }
+
+/* Filter Bar */
+.filter-bar { margin-bottom:16px; }
+.filter-line { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+.filter-line:last-child { margin-bottom:0; }
+.form-input, .form-select, textarea { height:34px; padding:0 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); transition:var(--transition); outline:none; }
+.form-input:focus, .form-select:focus, textarea:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.12); }
+.form-select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:30px; }
+.date-input { width:150px; }
+.time-chips { display:flex; gap:6px; }
+.time-chip { padding:5px 12px; border:1px solid var(--border); border-radius:16px; font-size:12px; cursor:pointer; background:var(--bg-card); color:var(--text-secondary); transition:var(--transition); white-space:nowrap; }
+.time-chip:hover { border-color:var(--primary); color:var(--primary); }
+.time-chip.active { background:rgba(79,110,247,0.1); border-color:var(--primary); color:var(--primary); font-weight:500; }
+
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { text-align:left; padding:10px 12px; font-weight:600; color:var(--text-secondary); background:var(--bg-dark); border-bottom:2px solid var(--border); white-space:nowrap; }
+td { padding:10px 12px; border-bottom:1px solid var(--border); color:var(--text-primary); }
+tr:hover td { background:var(--bg-hover); cursor:pointer; }
+
+.tag { display:inline-block; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:500; }
+.tag-blue { background:rgba(79,110,247,0.1); color:var(--primary); }
+.tag-green { background:rgba(56,161,105,0.1); color:var(--success); }
+.tag-orange { background:rgba(214,158,46,0.1); color:var(--warning); }
+.tag-red { background:rgba(229,62,62,0.1); color:var(--danger); }
+.tag-purple { background:rgba(124,77,255,0.1); color:var(--accent2); }
+.tag-cyan { background:rgba(0,184,217,0.1); color:var(--accent); }
+
+.result-success { color:var(--success); font-weight:500; display:flex; align-items:center; gap:4px; }
+.result-fail { color:var(--danger); font-weight:500; display:flex; align-items:center; gap:4px; }
+
+.content-truncate { max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Pagination */
+.pagination { display:flex; align-items:center; justify-content:space-between; margin-top:16px; font-size:12px; color:var(--text-muted); }
+.pagination-btns { display:flex; gap:4px; }
+.pagination-btns button { width:32px; height:32px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); cursor:pointer; font-size:12px; color:var(--text-secondary); transition:var(--transition); }
+.pagination-btns button:hover { border-color:var(--primary); color:var(--primary); }
+.pagination-btns button.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:200; display:none; align-items:center; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:0 20px 60px rgba(0,0,0,0.15); width:90%; max-height:90vh; overflow-y:auto; }
+.modal-sm { max-width:480px; }
+.modal-lg { max-width:700px; }
+.modal-header { padding:18px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-header h3 { font-size:16px; }
+.modal-close { width:28px; height:28px; border:none; background:transparent; cursor:pointer; border-radius:6px; display:flex; align-items:center; justify-content:center; color:var(--text-muted); transition:var(--transition); }
+.modal-close:hover { background:var(--bg-hover); color:var(--text-primary); }
+.modal-body { padding:20px 24px; }
+.modal-footer { padding:14px 24px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+
+/* Detail sections */
+.detail-section { margin-bottom:16px; }
+.detail-label { font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:600; margin-bottom:6px; }
+.detail-value { font-size:13px; color:var(--text-primary); line-height:1.5; }
+.detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.diff-table { width:100%; font-size:12px; border-collapse:collapse; }
+.diff-table td { padding:6px 10px; border:1px solid var(--border); }
+.diff-table .old { color:var(--danger); background:rgba(229,62,62,0.05); text-decoration:line-through; }
+.diff-table .new { color:var(--success); background:rgba(56,161,105,0.05); }
+.diff-table .field { font-weight:500; color:var(--text-secondary); background:var(--bg-dark); }
+.code-block { background:#1A202C; color:#A0AEC0; padding:12px 16px; border-radius:8px; font-size:12px; font-family:'Cascadia Code','Fira Code',monospace; overflow-x:auto; white-space:pre-wrap; word-break:break-all; max-height:160px; overflow-y:auto; }
+
+/* Form */
+.form-group { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+.form-label { font-size:13px; font-weight:500; color:var(--text-secondary); }
+
+/* Toast */
+.toast-container { position:fixed; top:70px; right:20px; z-index:300; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:12px 20px; border-radius:8px; font-size:13px; color:#fff; box-shadow:0 4px 16px rgba(0,0,0,0.12); animation:slideIn 0.3s ease; display:flex; align-items:center; gap:8px; }
+.toast.success { background:var(--success); }
+.toast.error { background:var(--danger); }
+.toast.warning { background:var(--warning); }
+@keyframes slideIn { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    <span>LegendAI</span>
+  </div>
+  <div class="header-breadcrumb">
+    <span>LegendAI</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    <span>平台管理</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    <span class="current">日志管理</span>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-group">
+    <div class="nav-group-title">智能体知识库管理</div>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>文档处理</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>知识库状态管理</a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">智能体配置中心</div>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>应用配置</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>AI效果评测</a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">场景广场</div>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><line x1="12" y1="22" x2="12" y2="15.5"/></svg>活动配置</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>投诉建议</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg>智能导览</a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">数据运营</div>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>AI调用统计</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>用户统计</a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">平台管理</div>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>账号管理</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>角色管理</a>
+    <a class="nav-item active" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="14 2 14 8 20 8"/><path d="M3 3h10l7 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>日志管理</a>
+  </div>
+  <div class="sidebar-footer">
+    <span class="dot"></span>系统运行正常 | v2.4.1
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- Stats Cards -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="14 2 14 8 20 8"/><path d="M3 3h10l7 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </div>
+      <div class="stat-info"><div class="stat-value">1,247</div><div class="stat-label">今日操作</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      </div>
+      <div class="stat-info"><div class="stat-value">12</div><div class="stat-label">异常操作</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      </div>
+      <div class="stat-info"><div class="stat-value">28</div><div class="stat-label">活跃用户</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon orange">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="stat-info"><div class="stat-value">3</div><div class="stat-label">系统告警</div></div>
+    </div>
+  </div>
+
+  <!-- Search & Filter -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      搜索筛选
+    </div>
+    <div class="filter-bar">
+      <div class="filter-line">
+        <input type="text" class="form-input" id="searchKeyword" style="width:240px;" placeholder="搜索操作人/操作内容/IP..." oninput="filterLogs()">
+        <select class="form-select" id="filterType" onchange="filterLogs()">
+          <option value="">全部操作类型</option>
+          <option value="登录">登录</option>
+          <option value="数据修改">数据修改</option>
+          <option value="配置变更">配置变更</option>
+          <option value="文件操作">文件操作</option>
+          <option value="系统操作">系统操作</option>
+        </select>
+        <input type="text" class="form-input" id="filterOperator" style="width:140px;" placeholder="操作人筛选" oninput="filterLogs()">
+        <select class="form-select" id="filterResult" onchange="filterLogs()">
+          <option value="">全部结果</option>
+          <option value="成功">成功</option>
+          <option value="失败">失败</option>
+        </select>
+        <select class="form-select" id="filterModule" onchange="filterLogs()">
+          <option value="">全部模块</option>
+          <option value="知识库管理">知识库管理</option>
+          <option value="配置中心">配置中心</option>
+          <option value="场景广场">场景广场</option>
+          <option value="数据运营">数据运营</option>
+          <option value="平台管理">平台管理</option>
+        </select>
+      </div>
+      <div class="filter-line">
+        <span style="font-size:12px;color:var(--text-muted);margin-right:6px;">时间范围:</span>
+        <div class="time-chips">
+          <span class="time-chip active" data-range="1h" onclick="setTimeRange('1h',this)">最近1小时</span>
+          <span class="time-chip" data-range="24h" onclick="setTimeRange('24h',this)">最近24小时</span>
+          <span class="time-chip" data-range="7d" onclick="setTimeRange('7d',this)">最近7天</span>
+          <span class="time-chip" data-range="30d" onclick="setTimeRange('30d',this)">最近30天</span>
+          <span class="time-chip" data-range="custom" onclick="setTimeRange('custom',this)" style="border-style:dashed;">自定义</span>
+        </div>
+        <input type="datetime-local" class="form-input date-input" id="dateFrom" style="display:none;margin-left:8px;" onchange="filterLogs()">
+        <span id="dateSep" style="display:none;font-size:12px;color:var(--text-muted);">至</span>
+        <input type="datetime-local" class="form-input date-input" id="dateTo" style="display:none;" onchange="filterLogs()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Table -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title" style="margin-bottom:0;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><polyline points="14 2 14 8 20 8"/><path d="M3 3h10l7 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        操作日志
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="exportLogs()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          导出日志
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="openCleanupModal()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          批量清理
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>时间</th><th>操作人</th><th>操作类型</th><th>操作内容</th><th>IP地址</th><th>操作结果</th><th>操作模块</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="paginationBar"></div>
+  </div>
+</main>
+
+<!-- Log Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>日志详情</h3>
+      <button class="modal-close" onclick="closeModal('detailModal')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="detailContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('detailModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cleanup Modal -->
+<div class="modal-overlay" id="cleanupModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>批量清理日志</h3>
+      <button class="modal-close" onclick="closeModal('cleanupModal')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">设置日志保留天数，超过该天数的日志将被清理。</p>
+      <div class="form-group">
+        <label class="form-label">保留天数</label>
+        <select class="form-select" id="retentionDays" style="width:100%;">
+          <option value="7">7天</option>
+          <option value="15">15天</option>
+          <option value="30" selected>30天</option>
+          <option value="60">60天</option>
+          <option value="90">90天</option>
+          <option value="180">180天</option>
+        </select>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">
+        当前共 <strong id="cleanupCountDisplay">12</strong> 条日志，清理后不可恢复。
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('cleanupModal')">取消</button>
+      <button class="btn btn-danger" id="cleanupConfirmBtn">确认清理</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cleanup Confirm Modal -->
+<div class="modal-overlay" id="cleanupConfirmModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>确认清理</h3>
+      <button class="modal-close" onclick="closeModal('cleanupConfirmModal')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-secondary);" id="cleanupConfirmMsg"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('cleanupConfirmModal')">取消</button>
+      <button class="btn btn-danger" id="cleanupConfirmBtn2">确认清理</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// Mock data - 12 records
+const mockLogs = [
+  { time:'2025-05-25 14:32:18', operator:'张三', type:'登录', content:'用户登录系统', ip:'192.168.1.101', result:'成功', module:'平台管理', detail:{ desc:'通过账号密码登录管理系统后台。', changes:[{field:'登录状态',old:'未登录',new:'已登录'}], params:'{"username":"zhangsan","ip":"192.168.1.101","browser":"Chrome 120","os":"Windows 11"}' } },
+  { time:'2025-05-25 14:28:05', operator:'李四', type:'数据修改', content:'修改知识库文档 "产品手册v2"', ip:'192.168.1.102', result:'成功', module:'知识库管理', detail:{ desc:'编辑了产品手册文档的内容，更新了产品规格参数。', changes:[{field:'文档标题',old:'产品手册v1',new:'产品手册v2'},{field:'产品规格',old:'4核8G',new:'8核16G'},{field:'更新时间',old:'2025-04-01',new:'2025-05-25'}], params:'{"docId":"DOC-2025-001","action":"update","fields":["title","specs"]}' } },
+  { time:'2025-05-25 14:20:33', operator:'王五', type:'配置变更', content:'修改AI模型参数配置', ip:'10.0.0.55', result:'成功', module:'配置中心', detail:{ desc:'调整了智能体的温度参数和最大token数。', changes:[{field:'temperature',old:'0.7',new:'0.5'},{field:'max_tokens',old:'2048',new:'4096'}], params:'{"agentId":"agent-003","temperature":0.5,"maxTokens":4096}' } },
+  { time:'2025-05-25 14:15:47', operator:'赵六', type:'系统操作', content:'重启应用服务 "agent-gateway"', ip:'10.0.0.11', result:'失败', module:'配置中心', detail:{ desc:'尝试重启代理网关服务，因端口冲突失败。', changes:[{field:'服务状态',old:'运行中',new:'启动失败'}], params:'{"service":"agent-gateway","action":"restart","reason":"maintenance"}' } },
+  { time:'2025-05-25 14:10:22', operator:'张三', type:'数据修改', content:'删除已过期活动 "618促销"', ip:'192.168.1.101', result:'成功', module:'场景广场', detail:{ desc:'删除了已完成的活动配置记录。', changes:[{field:'活动状态',old:'已结束',new:'已删除'}], params:'{"actId":"ACT-2025-618","reason":"expired"}' } },
+  { time:'2025-05-25 13:55:10', operator:'孙七', type:'文件操作', content:'上传知识库附件 "技术白皮书.pdf"', ip:'192.168.1.103', result:'成功', module:'知识库管理', detail:{ desc:'上传技术白皮书PDF文件到知识库。', changes:[{field:'存储空间使用',old:'2.3GB',new:'2.5GB'}], params:'{"fileName":"技术白皮书.pdf","size":"204MB","kbId":"KB-001"}' } },
+  { time:'2025-05-25 13:40:05', operator:'周八', type:'数据修改', content:'创建新用户账号 "testuser"', ip:'192.168.1.104', result:'成功', module:'平台管理', detail:{ desc:'通过管理后台创建测试用户账号。', changes:[{field:'用户总数',old:'45',new:'46'}], params:'{"username":"testuser","role":"访客","dept":"技术部"}' } },
+  { time:'2025-05-25 13:30:28', operator:'李四', type:'配置变更', content:'修改角色"访客"的权限', ip:'192.168.1.102', result:'成功', module:'平台管理', detail:{ desc:'为访客角色新增了日志查看权限。', changes:[{field:'访客权限',old:'8项',new:'12项'}], params:'{"roleId":"guest","addPerms":["日志管理/查看"]}' } },
+  { time:'2025-05-25 13:20:14', operator:'吴九', type:'登录', content:'用户登录系统失败（密码错误）', ip:'172.16.0.88', result:'失败', module:'平台管理', detail:{ desc:'用户尝试登录失败，密码验证未通过。', changes:[{field:'登录状态',old:'未登录',new:'验证失败'}], params:'{"username":"testacc","ip":"172.16.0.88","error":"Invalid password"}' } },
+  { time:'2025-05-25 12:58:33', operator:'郑十', type:'系统操作', content:'执行数据备份任务', ip:'10.0.0.1', result:'成功', module:'平台管理', detail:{ desc:'系统定时备份任务自动执行完成。', changes:[{field:'备份大小',old:'-',new:'1.8GB'},{field:'备份状态',old:'等待中',new:'已完成'}], params:'{"jobId":"backup-daily-001","type":"full","compressed":true}' } },
+  { time:'2025-05-25 12:45:00', operator:'王五', type:'数据修改', content:'批量导入用户数据（50条）', ip:'10.0.0.55', result:'成功', module:'平台管理', detail:{ desc:'通过Excel批量导入50条用户数据。成功48条，失败2条。', changes:[{field:'用户总数',old:'120',new:'168'}], params:'{"file":"users_import.xlsx","total":50,"success":48,"fail":2}' } },
+  { time:'2025-05-25 12:30:08', operator:'张三', type:'系统操作', content:'清理过期缓存', ip:'192.168.1.101', result:'成功', module:'配置中心', detail:{ desc:'手动清理系统Redis缓存中的过期数据。', changes:[{field:'缓存命中率',old:'78%',new:'82%'},{field:'释放空间',old:'-',new:'512MB'}], params:'{"action":"flush_expired","store":"redis","keysRemoved":1250}' } }
+];
+
+let logs = JSON.parse(JSON.stringify(mockLogs));
+let filteredLogs = [...logs];
+let currentPage = 1;
+let pageSize = 10;
+let currentTimeRange = '1h';
+
+// Toast
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icons = { success:'v', error:'x', warning:'!' };
+  toast.innerHTML = `<span>${icons[type]||''}</span>${msg}`;
+  container.appendChild(toast);
+  setTimeout(()=>toast.remove(), 3000);
+}
+
+// Modal
+function showModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// Time range
+function setTimeRange(range, el) {
+  document.querySelectorAll('.time-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  currentTimeRange = range;
+  const fromEl = document.getElementById('dateFrom');
+  const toEl = document.getElementById('dateTo');
+  const sepEl = document.getElementById('dateSep');
+  if (range==='custom') {
+    fromEl.style.display='inline-block';
+    toEl.style.display='inline-block';
+    sepEl.style.display='inline';
+  } else {
+    fromEl.style.display='none';
+    toEl.style.display='none';
+    sepEl.style.display='none';
+    fromEl.value = '';
+    toEl.value = '';
+  }
+  filterLogs();
+}
+
+// Filtering
+function filterLogs() {
+  const kw = document.getElementById('searchKeyword').value.toLowerCase();
+  const ft = document.getElementById('filterType').value;
+  const fo = document.getElementById('filterOperator').value.toLowerCase();
+  const fr = document.getElementById('filterResult').value;
+  const fm = document.getElementById('filterModule').value;
+
+  // Time range filtering
+  let timeFilter = null;
+  if (currentTimeRange==='custom') {
+    const from = document.getElementById('dateFrom').value;
+    const to = document.getElementById('dateTo').value;
+    if (from) timeFilter = { from: new Date(from).getTime(), to: to?new Date(to).getTime():Date.now() };
+  } else if (currentTimeRange==='1h') {
+    timeFilter = { from: Date.now()-3600000, to: Date.now() };
+  } else if (currentTimeRange==='24h') {
+    timeFilter = { from: Date.now()-86400000, to: Date.now() };
+  } else if (currentTimeRange==='7d') {
+    timeFilter = { from: Date.now()-7*86400000, to: Date.now() };
+  } else if (currentTimeRange==='30d') {
+    timeFilter = { from: Date.now()-30*86400000, to: Date.now() };
+  }
+
+  filteredLogs = logs.filter(l=>{
+    if (timeFilter) {
+      const lt = new Date(l.time).getTime();
+      if (lt < timeFilter.from || lt > timeFilter.to) return false;
+    }
+    if (kw && !l.operator.includes(kw) && !l.content.includes(kw) && !l.ip.includes(kw)) return false;
+    if (ft && l.type!==ft) return false;
+    if (fo && l.operator.toLowerCase()!==fo) return false;
+    if (fr && l.result!==fr) return false;
+    if (fm && l.module!==fm) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+// Table rendering
+function renderTable() {
+  const start = (currentPage-1)*pageSize;
+  const page = filteredLogs.slice(start, start+pageSize);
+  const tbody = document.getElementById('logTableBody');
+  const totalPages = Math.ceil(filteredLogs.length/pageSize)||1;
+
+  const typeTags = { '登录':'tag-cyan','数据修改':'tag-blue','配置变更':'tag-purple','文件操作':'tag-green','系统操作':'tag-orange' };
+
+  tbody.innerHTML = page.map((l,idx)=>{
+    const actualIdx = start+idx;
+    return `
+    <tr onclick="openDetail(${actualIdx})">
+      <td style="font-size:12px;">${l.time}</td>
+      <td>${l.operator}</td>
+      <td><span class="tag ${typeTags[l.type]||'tag-blue'}">${l.type}</span></td>
+      <td><div class="content-truncate" title="${l.content}">${l.content}</div></td>
+      <td><code style="font-size:12px;background:var(--bg-dark);padding:2px 6px;border-radius:4px;">${l.ip}</code></td>
+      <td>
+        ${l.result==='成功'
+          ? '<span class="result-success"><span style="width:6px;height:6px;border-radius:50%;background:var(--success);"></span>成功</span>'
+          : '<span class="result-fail"><span style="width:6px;height:6px;border-radius:50%;background:var(--danger);"></span>失败</span>'}
+      </td>
+      <td>${l.module}</td>
+    </tr>`;
+  }).join('');
+
+  // Pagination
+  const paginationBar = document.getElementById('paginationBar');
+  let phtml = `<span>共 ${filteredLogs.length} 条记录，每页${pageSize}条</span><div class="pagination-btns">`;
+  phtml += `<button ${currentPage===1?'disabled':''} onclick="goPage(${currentPage-1})">&laquo;</button>`;
+  for (let i=1; i<=totalPages; i++) {
+    if (totalPages<=7 || i===1 || i===totalPages || Math.abs(i-currentPage)<=1) {
+      phtml += `<button class="${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    } else if (i===2 && currentPage>4) {
+      phtml += `<button disabled style="border:none;background:transparent;">...</button>`;
+    } else if (i===totalPages-1 && currentPage<totalPages-3) {
+      phtml += `<button disabled style="border:none;background:transparent;">...</button>`;
+    }
+  }
+  phtml += `<button ${currentPage===totalPages?'disabled':''} onclick="goPage(${currentPage+1})">&raquo;</button>`;
+  phtml += `</div>`;
+  paginationBar.innerHTML = phtml;
+}
+
+function goPage(p) {
+  const total = Math.ceil(filteredLogs.length/pageSize)||1;
+  if (p<1||p>total) return;
+  currentPage = p;
+  renderTable();
+}
+
+// Detail modal
+function openDetail(idx) {
+  const log = filteredLogs[idx];
+  if (!log) return;
+  const d = log.detail;
+  let html = `
+    <div class="detail-section">
+      <div class="detail-label">基本信息</div>
+      <div class="detail-grid">
+        <div><div style="font-size:11px;color:var(--text-muted);">操作时间</div><div class="detail-value">${log.time}</div></div>
+        <div><div style="font-size:11px;color:var(--text-muted);">操作人</div><div class="detail-value">${log.operator}</div></div>
+        <div><div style="font-size:11px;color:var(--text-muted);">操作类型</div><div class="detail-value">${log.type}</div></div>
+        <div><div style="font-size:11px;color:var(--text-muted);">操作模块</div><div class="detail-value">${log.module}</div></div>
+        <div><div style="font-size:11px;color:var(--text-muted);">IP地址</div><div class="detail-value"><code style="font-size:12px;">${log.ip}</code></div></div>
+        <div><div style="font-size:11px;color:var(--text-muted);">操作结果</div><div class="detail-value" style="color:${log.result==='成功'?'var(--success)':'var(--danger)'};">${log.result}</div></div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">操作描述</div>
+      <div class="detail-value">${d.desc}</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">操作内容</div>
+      <div class="detail-value">${log.content}</div>
+    </div>
+  `;
+
+  if (d.changes && d.changes.length>0) {
+    html += `<div class="detail-section"><div class="detail-label">操作前后对比</div>
+      <table class="diff-table">
+        <tr><th class="field" style="font-size:11px;color:var(--text-muted);">字段</th><th class="old" style="font-size:11px;">改前值</th><th class="new" style="font-size:11px;">改后值</th></tr>`;
+    d.changes.forEach(c=>{
+      html += `<tr><td class="field">${c.field}</td><td class="old">${c.old}</td><td class="new">${c.new}</td></tr>`;
+    });
+    html += `</table></div>`;
+  }
+
+  html += `<div class="detail-section"><div class="detail-label">请求参数</div><div class="code-block">${d.params}</div></div>`;
+
+  document.getElementById('detailContent').innerHTML = html;
+  showModal('detailModal');
+}
+
+// Export
+function exportLogs() {
+  if (filteredLogs.length===0) return showToast('没有可导出的日志', 'warning');
+  showToast(`正在导出 ${filteredLogs.length} 条日志记录...`, 'success');
+}
+
+// Cleanup
+function openCleanupModal() {
+  document.getElementById('cleanupCountDisplay').textContent = logs.length;
+  document.getElementById('cleanupConfirmBtn').onclick = function() {
+    const days = document.getElementById('retentionDays').value;
+    document.getElementById('cleanupConfirmMsg').innerHTML = `确定要清除 <strong>${days}天前</strong> 的日志吗？<br>此操作不可恢复，建议先导出备份。`;
+    document.getElementById('cleanupConfirmBtn2').onclick = function() {
+      closeModal('cleanupConfirmModal');
+      closeModal('cleanupModal');
+      showToast('日志清理任务已提交', 'success');
+      // Simulate cleaning
+      const cutoff = Date.now() - days*86400000;
+      logs = logs.filter(l=>new Date(l.time).getTime()>cutoff);
+      filterLogs();
+    };
+    showModal('cleanupConfirmModal');
+  };
+  showModal('cleanupModal');
+}
+
+// Init
+renderTable();
+</script>
+</body>
+</html>

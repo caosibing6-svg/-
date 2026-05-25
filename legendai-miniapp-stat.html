@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegendAI - 小程序使用人数/次数</title>
+<style>
+:root {
+  --primary: #4F6EF7; --primary-dark: #3D5BD6; --primary-light: #5B7BF9;
+  --accent: #00B8D9; --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5; --bg-card: #FFFFFF; --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF; --sidebar-border: #E8ECF1; --header-bg: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #5A6B85; --text-muted: #94A3B8;
+  --border: #E2E8F0; --card-radius: 12px; --sidebar-w: 240px; --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:var(--bg-dark);color:var(--text-primary);min-height:100vh;}
+.header{position:fixed;top:0;left:0;right:0;height:var(--header-h);background:var(--header-bg);border-bottom:1px solid var(--sidebar-border);display:flex;align-items:center;padding:0 20px;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.header-logo{display:flex;align-items:center;gap:10px;width:var(--sidebar-w);}
+.header-logo span{font-size:16px;font-weight:700;color:var(--primary);}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:16px;}
+.header-right .user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:600;}
+.sidebar{position:fixed;top:var(--header-h);left:0;width:var(--sidebar-w);height:calc(100vh - var(--header-h));background:var(--sidebar-bg);border-right:1px solid var(--sidebar-border);overflow-y:auto;padding:12px 0;z-index:99;}
+.nav-group-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;padding:8px 20px 4px;letter-spacing:0.5px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;margin:2px 8px;border-radius:8px;font-size:13px;color:var(--text-secondary);cursor:pointer;transition:var(--transition);text-decoration:none;border:none;background:none;width:calc(100% - 16px);text-align:left;}
+.nav-item:hover{background:var(--bg-hover);color:var(--primary);}
+.nav-item.active{background:var(--bg-hover);color:var(--primary);font-weight:600;}
+.nav-item .nav-icon{width:18px;height:18px;opacity:0.6;}
+.nav-item.active .nav-icon{opacity:1;}
+.sidebar-footer{position:sticky;bottom:0;background:var(--sidebar-bg);padding:12px 20px;border-top:1px solid var(--sidebar-border);font-size:11px;color:var(--text-muted);}
+.sidebar-footer .status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#22C55E;margin-right:6px;}
+.main{margin-left:var(--sidebar-w);padding-top:var(--header-h);min-height:100vh;}
+.content{padding:20px 24px;max-width:1400px;}
+.breadcrumb{font-size:13px;color:var(--text-muted);margin-bottom:16px;display:flex;gap:6px;align-items:center;}
+.breadcrumb a{color:var(--primary);text-decoration:none;}
+.page-title{font-size:20px;font-weight:700;margin-bottom:20px;}
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--bg-card);border-radius:var(--card-radius);padding:20px;box-shadow:var(--glow);border:1px solid var(--border);}
+.stat-card .stat-label{font-size:12px;color:var(--text-muted);margin-bottom:8px;}
+.stat-card .stat-value{font-size:28px;font-weight:700;}
+.stat-card .stat-sub{font-size:12px;color:var(--text-secondary);margin-top:4px;}
+.stat-card .stat-sub.up{color:#22C55E;}
+.card{background:var(--bg-card);border-radius:var(--card-radius);padding:24px;box-shadow:var(--glow);border:1px solid var(--border);margin-bottom:24px;}
+.card-title{font-size:15px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.filter-bar{display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;}
+.btn-outline-sm{padding:4px 10px;font-size:12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;color:var(--text-secondary);transition:var(--transition);}
+.btn-outline-sm.active,.btn-outline-sm:hover{background:var(--bg-hover);color:var(--primary);border-color:var(--primary);}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500;}
+.tag-blue{background:#DBEAFE;color:#2563EB;}
+.tag-green{background:#D1FAE5;color:#059669;}
+.tag-orange{background:#FEF3C7;color:#D97706;}
+.tag-purple{background:#EDE9FE;color:#7C3AED;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+table th{text-align:left;padding:10px 12px;color:var(--text-muted);font-weight:500;font-size:12px;border-bottom:2px solid var(--border);white-space:nowrap;}
+table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text-secondary);}
+table tr:hover td{background:var(--bg-hover);}
+.pagination{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:16px;font-size:13px;color:var(--text-secondary);}
+.pagination button{width:32px;height:32px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition);}
+.pagination button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.toast{position:fixed;top:20px;right:20px;background:#22C55E;color:#fff;padding:12px 20px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transform:translateY(-10px);transition:opacity 0.3s,transform 0.3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+@media(max-width:1200px){.stat-cards{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    <span>LegendAI</span>
+  </div>
+  <div class="header-right">
+    <span style="font-size:13px;color:var(--text-secondary);">管理员</span>
+    <div class="user-avatar">王</div>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-group-title">概览</div>
+  <a class="nav-item" href="#"><span class="nav-icon">📊</span> 工作台</a>
+  <div class="nav-group-title">智能体管理</div>
+  <a class="nav-item" href="#"><span class="nav-icon">🤖</span> 智能体列表</a>
+  <a class="nav-item" href="#"><span class="nav-icon">📋</span> 任务配置</a>
+  <div class="nav-group-title">知识库</div>
+  <a class="nav-item" href="#"><span class="nav-icon">📚</span> 知识库管理</a>
+  <a class="nav-item" href="#"><span class="nav-icon">🔍</span> 检索测试</a>
+  <div class="nav-group-title">AI调用统计</div>
+  <a class="nav-item" href="#"><span class="nav-icon">🎙️</span> TTS/ASR消耗统计</a>
+  <a class="nav-item" href="#"><span class="nav-icon">🪙</span> Token消耗统计</a>
+  <a class="nav-item" href="#"><span class="nav-icon">🔀</span> 智能体调度消耗</a>
+  <a class="nav-item" href="#"><span class="nav-icon">💬</span> 回复类型统计</a>
+  <div class="nav-group-title">用户统计</div>
+  <a class="nav-item active" href="#"><span class="nav-icon">📱</span> 小程序使用人数/次数</a>
+  <a class="nav-item" href="#"><span class="nav-icon">❓</span> 高频问题汇总与统计</a>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span> 系统运行正常</div>
+    <div style="margin-top:4px;">v2.4.1</div>
+  </div>
+</aside>
+
+<main class="main">
+<div class="content">
+
+<div class="breadcrumb">
+  <a href="#">LegendAI</a> <span style="color:var(--text-muted);">›</span>
+  <a href="#">数据运营</a> <span style="color:var(--text-muted);">›</span>
+  <span>小程序使用人数/次数</span>
+</div>
+<h1 class="page-title">小程序使用人数/次数</h1>
+
+<div class="stat-cards">
+  <div class="stat-card">
+    <div class="stat-label">今日活跃用户</div>
+    <div class="stat-value" style="color:var(--primary);">3,247</div>
+    <div class="stat-sub up">↑ 较昨日 +5.8%</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">今日使用次数</div>
+    <div class="stat-value" style="color:var(--accent);">12,847</div>
+    <div class="stat-sub up">↑ 较昨日 +3.2%</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">人均使用次数</div>
+    <div class="stat-value" style="color:var(--accent2);">3.96</div>
+    <div class="stat-sub">本月平均: 3.72</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">今日新增用户</div>
+    <div class="stat-value" style="color:#22C55E;">186</div>
+    <div class="stat-sub">本月累计新增: 4,567</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filter-bar">
+    <button class="btn-outline-sm active" onclick="setFilter(this)">7天</button>
+    <button class="btn-outline-sm" onclick="setFilter(this)">30天</button>
+    <button class="btn-outline-sm" onclick="setFilter(this)">本月</button>
+    <button class="btn-outline-sm" onclick="setFilter(this)">本季度</button>
+    <button class="btn-outline-sm" onclick="showToast('正在导出数据...')" style="margin-left:auto;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      导出数据
+    </button>
+  </div>
+  <div class="card-title">DAU / 使用次数趋势（30天）</div>
+  <div style="height:280px;">
+    <svg width="100%" height="280" viewBox="0 0 920 280">
+      <line x1="70" y1="230" x2="900" y2="230" stroke="var(--border)" stroke-width="1"/>
+      <line x1="70" y1="185" x2="900" y2="185" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+      <line x1="70" y1="140" x2="900" y2="140" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+      <line x1="70" y1="95" x2="900" y2="95" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+      <line x1="70" y1="50" x2="900" y2="50" stroke="var(--border)" stroke-width="1" stroke-dasharray="4"/>
+      <text x="65" y="234" font-size="9" fill="var(--text-muted)" text-anchor="end">0</text>
+      <text x="65" y="189" font-size="9" fill="var(--text-muted)" text-anchor="end">1K</text>
+      <text x="65" y="144" font-size="9" fill="var(--text-muted)" text-anchor="end">2K</text>
+      <text x="65" y="99" font-size="9" fill="var(--text-muted)" text-anchor="end">3K</text>
+      <text x="65" y="54" font-size="9" fill="var(--text-muted)" text-anchor="end">4K</text>
+
+      <!-- Secondary Y axis labels (right) -->
+      <text x="905" y="54" font-size="9" fill="var(--accent)" text-anchor="start">16K</text>
+      <text x="905" y="99" font-size="9" fill="var(--accent)" text-anchor="start">12K</text>
+      <text x="905" y="144" font-size="9" fill="var(--accent)" text-anchor="start">8K</text>
+      <text x="905" y="189" font-size="9" fill="var(--accent)" text-anchor="start">4K</text>
+      <text x="905" y="234" font-size="9" fill="var(--accent)" text-anchor="start">0</text>
+
+      <!-- DAU line (blue) -->
+      <polygon points="76,210 104,195 132,220 160,185 188,200 216,175 244,190 272,165 300,180 328,155 356,170 384,145 412,160 440,135 468,150 496,125 524,140 552,115 580,130 608,108 636,120 664,98 692,112 720,90 748,105 776,82 804,95 832,78 860,92 888,75" fill="url(#dauGrad)" opacity="0.2"/>
+      <polyline points="76,210 104,195 132,220 160,185 188,200 216,175 244,190 272,165 300,180 328,155 356,170 384,145 412,160 440,135 468,150 496,125 524,140 552,115 580,130 608,108 636,120 664,98 692,112 720,90 748,105 776,82 804,95 832,78 860,92 888,75" fill="none" stroke="var(--primary)" stroke-width="2.5"/>
+
+      <!-- Usage count line (teal, right axis) -->
+      <polyline points="76,170 104,158 132,178 160,150 188,162 216,140 244,152 272,130 300,145 328,120 356,135 384,110 412,128 440,105 468,120 496,98 524,112 552,88 580,100 608,80 636,92 664,72 692,85 720,65 748,78 776,58 804,70 832,55 860,65 888,50" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5,3"/>
+
+      <!-- Dots -->
+      <circle cx="888" cy="75" r="4" fill="var(--primary)"/>
+      <circle cx="888" cy="50" r="4" fill="var(--accent)"/>
+
+      <!-- X labels -->
+      <text x="76" y="250" font-size="8" fill="var(--text-muted)" text-anchor="middle">4/26</text>
+      <text x="188" y="250" font-size="8" fill="var(--text-muted)" text-anchor="middle">5/1</text>
+      <text x="300" y="250" font-size="8" fill="var(--text-muted)" text-anchor="middle">5/6</text>
+      <text x="412" y="250" font-size="8" fill="var(--text-muted)" text-anchor="middle">5/11</text>
+      <text x="524" y="250" font-size="8" fill="var(--text-muted)" text-anchor="middle">5/16</text>
+      <text x="636" y="250" font-size="8" fill="var(--text-muted)" text-anchor="middle">5/21</text>
+      <text x="748" y="250" font-size="8" fill="var(--text-muted)" text-anchor="middle">5/25</text>
+
+      <!-- Legend -->
+      <line x1="830" y1="8" x2="855" y2="8" stroke="var(--primary)" stroke-width="2.5"/>
+      <text x="860" y="12" font-size="9" fill="var(--text-secondary)">DAU</text>
+      <line x1="890" y1="8" x2="900" y2="8" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5,3"/>
+      <text x="905" y="12" font-size="9" fill="var(--text-secondary)">使用次数</text>
+
+      <text x="888" y="66" font-size="9" fill="var(--primary)" text-anchor="middle" font-weight="600">3,247</text>
+
+      <defs>
+        <linearGradient id="dauGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--primary)"/><stop offset="1" stop-color="var(--primary)" stop-opacity="0"/></linearGradient>
+      </defs>
+    </svg>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">用户留存率</div>
+  <div style="overflow-x:auto;">
+  <table>
+    <thead><tr><th>日期</th><th>新用户</th><th>次日留存</th><th>3日留存</th><th>7日留存</th><th>30日留存</th></tr></thead>
+    <tbody>
+      <tr><td>2026-05-25</td><td>186</td><td>42.8%</td><td>28.5%</td><td>18.2%</td><td>12.1%</td></tr>
+      <tr><td>2026-05-24</td><td>172</td><td>41.5%</td><td>27.8%</td><td>17.6%</td><td>11.8%</td></tr>
+      <tr><td>2026-05-23</td><td>198</td><td>43.2%</td><td>29.1%</td><td>18.8%</td><td>12.5%</td></tr>
+      <tr><td>2026-05-22</td><td>165</td><td>40.8%</td><td>27.2%</td><td>17.3%</td><td>11.6%</td></tr>
+      <tr><td>2026-05-21</td><td>210</td><td>44.5%</td><td>30.2%</td><td>19.5%</td><td>13.0%</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+  <!-- Version distribution bar chart -->
+  <div class="card" style="margin-bottom:0;">
+    <div class="card-title">小程序版本分布</div>
+    <svg width="100%" height="260" viewBox="0 0 440 260">
+      <line x1="60" y1="220" x2="420" y2="220" stroke="var(--border)" stroke-width="1"/>
+      <line x1="60" y1="180" x2="420" y2="180" stroke="var(--border)" stroke-width="1" stroke-dasharray="3"/>
+      <line x1="60" y1="140" x2="420" y2="140" stroke="var(--border)" stroke-width="1" stroke-dasharray="3"/>
+      <line x1="60" y1="100" x2="420" y2="100" stroke="var(--border)" stroke-width="1" stroke-dasharray="3"/>
+      <line x1="60" y1="60" x2="420" y2="60" stroke="var(--border)" stroke-width="1" stroke-dasharray="3"/>
+      <text x="55" y="224" font-size="9" fill="var(--text-muted)" text-anchor="end">0</text>
+      <text x="55" y="184" font-size="9" fill="var(--text-muted)" text-anchor="end">10K</text>
+      <text x="55" y="144" font-size="9" fill="var(--text-muted)" text-anchor="end">20K</text>
+      <text x="55" y="104" font-size="9" fill="var(--text-muted)" text-anchor="end">30K</text>
+      <text x="55" y="64" font-size="9" fill="var(--text-muted)" text-anchor="end">40K</text>
+
+      <rect x="85" y="72" width="45" height="148" rx="4" fill="var(--primary)" opacity="0.85"/>
+      <text x="107" y="66" font-size="10" fill="var(--text-primary)" text-anchor="middle" font-weight="600">38,520</text>
+      <text x="107" y="240" font-size="10" fill="var(--text-secondary)" text-anchor="middle">v2.4.1</text>
+
+      <rect x="150" y="140" width="45" height="80" rx="4" fill="#00B8D9" opacity="0.85"/>
+      <text x="172" y="134" font-size="10" fill="var(--text-primary)" text-anchor="middle">8,450</text>
+      <text x="172" y="240" font-size="10" fill="var(--text-secondary)" text-anchor="middle">v2.3.0</text>
+
+      <rect x="215" y="170" width="45" height="50" rx="4" fill="#7C4DFF" opacity="0.85"/>
+      <text x="237" y="164" font-size="10" fill="var(--text-primary)" text-anchor="middle">4,210</text>
+      <text x="237" y="240" font-size="10" fill="var(--text-secondary)" text-anchor="middle">v2.2.5</text>
+
+      <rect x="280" y="190" width="45" height="30" rx="4" fill="#F59E0B" opacity="0.85"/>
+      <text x="302" y="184" font-size="10" fill="var(--text-primary)" text-anchor="middle">1,890</text>
+      <text x="302" y="240" font-size="10" fill="var(--text-secondary)" text-anchor="middle">v2.1.0</text>
+
+      <rect x="345" y="200" width="45" height="20" rx="4" fill="#DC2626" opacity="0.7"/>
+      <text x="367" y="194" font-size="10" fill="var(--text-primary)" text-anchor="middle">520</text>
+      <text x="367" y="240" font-size="10" fill="var(--text-secondary)" text-anchor="middle">其他</text>
+    </svg>
+  </div>
+
+  <!-- Feature usage ranking -->
+  <div class="card" style="margin-bottom:0;">
+    <div class="card-title">功能使用排行</div>
+    <svg width="100%" height="260" viewBox="0 0 440 260">
+      <text x="0" y="28" font-size="12" fill="var(--text-secondary)">智能问答</text>
+      <rect x="110" y="16" width="280" height="18" rx="4" fill="var(--primary)" opacity="0.85"/>
+      <text x="395" y="30" font-size="11" fill="var(--text-muted)">8,452</text>
+
+      <text x="0" y="62" font-size="12" fill="var(--text-secondary)">拍照识图</text>
+      <rect x="110" y="50" width="230" height="18" rx="4" fill="#00B8D9" opacity="0.85"/>
+      <text x="345" y="64" font-size="11" fill="var(--text-muted)">5,678</text>
+
+      <text x="0" y="96" font-size="12" fill="var(--text-secondary)">导览游览</text>
+      <rect x="110" y="84" width="200" height="18" rx="4" fill="#7C4DFF" opacity="0.85"/>
+      <text x="315" y="98" font-size="11" fill="var(--text-muted)">4,520</text>
+
+      <text x="0" y="130" font-size="12" fill="var(--text-secondary)">活动查看</text>
+      <rect x="110" y="118" width="160" height="18" rx="4" fill="var(--primary)" opacity="0.6"/>
+      <text x="275" y="132" font-size="11" fill="var(--text-muted)">3,210</text>
+
+      <text x="0" y="164" font-size="12" fill="var(--text-secondary)">语音交互</text>
+      <rect x="110" y="152" width="130" height="18" rx="4" fill="#00B8D9" opacity="0.6"/>
+      <text x="245" y="166" font-size="11" fill="var(--text-muted)">2,876</text>
+
+      <text x="0" y="198" font-size="12" fill="var(--text-secondary)">个人中心</text>
+      <rect x="110" y="186" width="100" height="18" rx="4" fill="#7C4DFF" opacity="0.5"/>
+      <text x="215" y="200" font-size="11" fill="var(--text-muted)">1,890</text>
+
+      <text x="0" y="232" font-size="12" fill="var(--text-secondary)">收藏查看</text>
+      <rect x="110" y="220" width="70" height="18" rx="4" fill="#F59E0B" opacity="0.6"/>
+      <text x="185" y="234" font-size="11" fill="var(--text-muted)">1,234</text>
+    </svg>
+  </div>
+</div>
+
+</div>
+</main>
+
+<div class="toast" id="toast"></div>
+<script>
+function setFilter(b){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');}
+function showToast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2000);}
+</script>
+</body>
+</html>

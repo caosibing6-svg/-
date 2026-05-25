@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>版本对话测试体验 - LegendAI</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; }
+a { text-decoration:none; color:inherit; }
+/* Layout */
+.app-layout { display:flex; height:100vh; overflow:hidden; }
+.sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); display:flex; flex-direction:column; flex-shrink:0; overflow-y:auto; }
+.main-area { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.header { height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 24px; gap:16px; flex-shrink:0; z-index:10; }
+.content { flex:1; padding:24px; overflow-y:auto; }
+
+/* Sidebar */
+.logo-area { display:flex; align-items:center; gap:12px; padding:18px 20px; border-bottom:1px solid var(--sidebar-border); }
+.logo-text { font-size:17px; font-weight:700; color:var(--text-primary); letter-spacing:-0.3px; }
+.nav-group { padding:8px 0; }
+.nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; padding:10px 20px 6px; }
+.nav-item { display:flex; align-items:center; justify-content:space-between; padding:9px 20px; cursor:pointer; transition:var(--transition); color:var(--text-secondary); font-size:13.5px; border-left:3px solid transparent; }
+.nav-item:hover { background:var(--bg-hover); color:var(--primary); }
+.nav-item.active { background:rgba(79,110,247,0.08); color:var(--primary); border-left-color:var(--primary); font-weight:600; }
+.nav-item .nav-icon { width:18px;height:18px;margin-right:10px;flex-shrink:0;opacity:0.7; }
+.nav-item.active .nav-icon { opacity:1; }
+.nav-sub { padding-left:28px; }
+.nav-sub .nav-item { padding:7px 20px 7px 8px; font-size:13px; }
+.nav-badge { font-size:11px; background:var(--primary); color:#fff; padding:1px 7px;border-radius:10px;font-weight:500; }
+.sidebar-footer { margin-top:auto; padding:16px 20px; border-top:1px solid(var(--sidebar-border));font-size:12px;color:var(--text-muted);line-height:1.8; }
+.status-dot { display:inline-block;width:8px;height:8px;background:#22c55e;border-radius:50%;margin-right:6px;vertical-align:middle; }
+
+/* Header */
+.breadcrumb { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-muted); }
+.breadcrumb span.sep { color:var(--border); }
+.breadcrumb .current { color:var(--text-primary); font-weight:500; }
+.header-actions { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.avatar { width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;cursor:pointer; }
+
+/* Cards & Components */
+.card { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:var(--glow); padding:20px; margin-bottom:20px; border:1px solid rgba(226,232,240,0.6); }
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.card-title { font-size:15px; font-weight:600; color:var(--text-primary); }
+
+.btn { display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:var(--transition);font-family:inherit;white-space:nowrap; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2));color:#fff;box-shadow:0 2px 8px rgba(79,110,247,0.35); }
+.btn-primary:hover { transform:translateY(-1px);box-shadow:0 4px 14px rgba(79,110,247,0.45); }
+.btn-secondary { background:var(--bg-dark);color:var(--text-secondary);border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--border); color:var(--text-primary); }
+.btn-ghost { background:transparent;color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-hover);color:var(--primary); }
+.btn-danger { background:#fef2f2;color:#dc2626;border:1px solid #fecaca; }
+.btn-danger:hover { background:#fee2e2; }
+.btn-sm { padding:5px 12px;font-size:12px; }
+
+.form-input, .form-select { padding:9px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;color:var(--text-primary);background:#fff;transition:var(--transition);outline:none; }
+.form-input:focus, .form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.tag { display:inline-flex;align-items:center;padding:3px 10px;border-radius:6px;font-size:11.5px;font-weight:500; }
+.tag-blue { background:rgba(79,110,247,0.1);color:var(--primary); }
+.tag-green { background:rgba(34,197,94,0.1);color:#16a34a; }
+.tag-orange { background:rgba(245,158,11,0.1);color:#d97706; }
+.tag-gray { background:rgba(148,163,184,0.15);color:var(--text-secondary); }
+
+/* Chat Area */
+.chat-container { display:flex; gap:20px; }
+.chat-main { flex:1; display:flex; flex-direction:column; }
+.chat-messages { flex:1; overflow-y:auto; padding:20px; background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); min-height:480px; max-height:540px; display:flex; flex-direction:column; gap:16px; }
+.msg-row { display:flex; gap:10px; animation:msgIn 0.3s ease-out; }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+.msg-avatar { width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;font-weight:600;color:#fff; }
+.msg-avatar.user { background:linear-gradient(135deg,#6366f1,#8b5cf6); }
+.msg-avatar.ai { background:linear-gradient(135deg,var(--accent),var(--primary)); }
+.msg-bubble { max-width:72%; padding:12px 16px; border-radius:12px; font-size:13.5px; line-height:1.65; position:relative; }
+.msg-bubble.user { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; border-top-right-radius:4px; margin-left:auto; }
+.msg-bubble.ai { background:#f8fafc; color:var(--text-primary); border:1px solid var(--border); border-top-left-radius:4px; }
+.msg-time { font-size:11px;color:var(--text-muted);margin-top:6px; }
+.msg-meta { display:flex;align-items:center;gap:8px;margin-top:8px; }
+.ref-tag { font-size:11px;background:rgba(0,184,217,0.1);color:var(--accent);padding:2px 8px;border-radius:4px;cursor:pointer; }
+.chat-input-area { display:flex; gap:10px; margin-top:12px; align-items:flex-end; }
+.chat-input-wrap { flex:1; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:10px 14px; }
+.chat-input { width:100%;border:none;outline:none;font-size:13.5px;font-family:inherit;resize:none;min-height:42px;max-height:120px;line-height:1.5;background:transparent;color:var(--text-primary); }
+.send-btn { width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--accent2));color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition);flex-shrink:0; }
+.send-btn:hover { transform:scale(1.05); }
+
+/* Parameter Panel */
+.param-panel { width:300px; flex-shrink:0; }
+.panel-toggle { display:none; width:32px;height:48px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);align-items:center;justify-content:center;cursor:pointer;position:absolute;right:0;top:80px;z-index:5; }
+.param-panel-inner { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); padding:20px; box-shadow:var(--glow); }
+.param-group { margin-bottom:20px; }
+.param-label { display:flex; justify-content:space-between; font-size:13px; font-weight:500; margin-bottom:8px; color:var(--text-primary); }
+.param-value { color:var(--primary); font-weight:600; }
+input[type="range"] { -webkit-appearance:none; width:100%; height:6px; border-radius:3px; background:#e2e8f0; outline:none; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--primary); cursor:pointer; box-shadow:0 2px 6px rgba(79,110,247,0.35); }
+.toggle { display:flex;align-items:center;gap:8px;cursor:pointer; }
+.toggle-track { width:40px;height:22px;background:#e2e8f0;border-radius:11px;position:relative;transition:var(--transition); }
+.toggle-track.on { background:var(--primary); }
+.toggle-knob { width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:var(--transition);box-shadow:0 1px 3px rgba(0,0,0,0.15); }
+.toggle-track.on .toggle-knob { left:20px; }
+
+/* Stats */
+.stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+.stat-card { background:var(--bg-card); border-radius:var(--card-radius); padding:18px 20px; border:1px solid var(--border); box-shadow:var(--glow); }
+.stat-num { font-size:26px; font-weight:700; color:var(--primary); line-height:1.2; }
+.stat-label { font-size:12.5px; color:var(--text-muted); margin-top:4px; }
+
+/* Version Selector */
+.version-bar { display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+.version-select { min-width:200px; }
+
+/* Toast */
+.toast-container { position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px; }
+.toast { padding:12px 20px;border-radius:10px;font-size:13px;color:#fff;animation:toastIn 0.3s ease-out;display:flex;align-items:center;gap:8px;min-width:260px;box-shadow:0 4px 16px rgba(0,0,0,0.12); }
+@keyframes toastIn { from{opacity:0;transform:translateX(30px);} to{opacity:1;transform:translateX(0);} }
+.toast-success { background:linear-gradient(135deg,#22c55e,#16a34a); }
+.toast-info { background:linear-gradient(135deg,var(--primary),#3b82f6); }
+
+/* Modal */
+.modal-overlay { display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(2px); }
+.modal-overlay.show { display:flex; }
+.modal-box { background:var(--bg-card); border-radius:16px; padding:28px; width:460px; max-width:90vw; box-shadow:0 20px 60px rgba(0,0,0,0.15); animation:modalIn 0.25s ease-out; }
+@keyframes modalIn { from{opacity:0;transform:scale(0.95)translateY(10px);} to{opacity:1;transform:scale(1)translateY(0);} }
+.modal-title { font-size:17px; font-weight:700; margin-bottom:16px; }
+.modal-body { font-size:13.5px; color:var(--text-secondary); line-height:1.7; margin-bottom:24px; }
+.modal-foot { display:flex; justify-content:flex-end; gap:10px; }
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo-area">
+      <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+        <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+        <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+        <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+        <defs>
+          <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+          <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+        </defs>
+      </svg>
+      <span class="logo-text">LegendAI</span>
+    </div>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体知识库管理</div>
+      <div class="nav-item">
+        <span><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>文档处理</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="nav-sub">
+        <div class="nav-item">常见问题</div>
+        <div class="nav-item">问答管理</div>
+        <div class="nav-item">本地文档上传</div>
+        <div class="nav-item">网页链接上传</div>
+        <div class="nav-item">图片视频素材库</div>
+      </div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体配置中心</div>
+      <div class="nav-item">
+        <span><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>应用配置</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="nav-sub">
+        <div class="nav-item">基模配置</div>
+        <div class="nav-item">ASR 配置</div>
+        <div class="nav-item">TTS 配置</div>
+        <div class="nav-item">流程编排</div>
+        <div class="nav-item">Prompt 设计</div>
+        <div class="nav-item">AI 效果评测</div>
+        <div class="nav-item">Skills 插件广场</div>
+      </div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">场景广场</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>拍照识图</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>活动配置</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>投诉建议管理</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>智能导览</div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体数据运营</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>AI 调用统计</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>用户统计</div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">平台管理</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>账号创建 / 角色创建</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>日志管理</div>
+    </nav>
+
+    <!-- Sub-nav for KB Status -->
+    <nav class="nav-group" style="border-left:3px solid var(--primary);background:rgba(79,110,247,0.03);">
+      <div class="nav-group-title" style="color:var(--primary);">知识库状态管理</div>
+      <div class="nav-item active">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        版本对话测试体验
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        版本记录
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div><span class="status-dot"></span>系统运行正常</div>
+      <div>v2.4.1 LegendAI Platform</div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <!-- Header -->
+    <header class="header">
+      <div class="breadcrumb">
+        LegendAI <span class="sep">&gt;</span> 知识库管理 <span class="sep">&gt;</span> <span class="current">对话测试</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm" onclick="showToast('帮助','info')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg> 帮助
+        </button>
+        <div class="avatar">管</div>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num" id="stat-replies">5</div>
+          <div class="stat-label">回复消息数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-time">1.2s</div>
+          <div class="stat-label">平均响应时间</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-hit">92%</div>
+          <div class="stat-label">引用命中率</div>
+        </div>
+      </div>
+
+      <!-- Version Selector -->
+      <div class="version-bar card">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <label style="font-size:13.5px;font-weight:500;">当前测试版本：</label>
+          <select class="form-select version-select" id="versionSelect">
+            <option>v2.4.1 (最新发布)</option>
+            <option>v2.4.0</option>
+            <option>v2.3.2</option>
+            <option>v2.3.1</option>
+            <option>v2.3.0</option>
+            <option>v2.2.0</option>
+          </select>
+          <span class="tag tag-green">已发布</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="clearChat()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg> 清空对话
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="exportRecords()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> 导出记录
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat + Parameters -->
+      <div class="chat-container">
+        <div class="chat-main">
+          <div class="chat-messages" id="chatMessages">
+            <!-- Messages will be rendered here -->
+          </div>
+          <div class="chat-input-area">
+            <div class="chat-input-wrap">
+              <textarea class="chat-input" id="chatInput" placeholder="输入问题进行对话测试..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+            </div>
+            <button class="send-btn" onclick="sendMessage()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Parameter Panel -->
+        <aside class="param-panel">
+          <div class="param-panel-inner">
+            <div class="card-header" style="margin-bottom:18px;">
+              <span class="card-title" style="font-size:14px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" style="vertical-align:-3px;margin-right:6px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                测试参数
+              </span>
+              <span style="font-size:11px;color:var(--text-muted);">可调优</span>
+            </div>
+
+            <div class="param-group">
+              <div class="param-label">
+                <span>Temperature</span>
+                <span class="param-value" id="tempVal">0.70</span>
+              </div>
+              <input type="range" min="0" max="2" step="0.05" value="0.7" id="tempRange" oninput="document.getElementById('tempVal').textContent=this.value">
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;">
+                <span>精确 (0)</span><span>创造 (2)</span>
+              </div>
+            </div>
+
+            <div class="param-group">
+              <div class="param-label">
+                <span>Top-P</span>
+                <span class="param-value" id="topPVal">0.90</span>
+              </div>
+              <input type="range" min="0" max="1" step="0.01" value="0.9" id="topPRange" oninput="document.getElementById('topPVal').textContent=this.value">
+            </div>
+
+            <div class="param-group">
+              <div class="param-label"><span>Max Tokens</span></div>
+              <input type="number" class="form-input" value="2048" min="128" max="8192" id="maxTokens" style="width:100%;">
+            </div>
+
+            <div class="param-group" style="margin-bottom:0;">
+              <div class="toggle" onclick="toggleRef(this)">
+                <div class="toggle-track on" id="refToggle"><div class="toggle-knob"></div></div>
+                <span style="font-size:13px;color:var(--text-secondary);">回答引用知识来源</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal-box">
+    <div class="modal-title">导出对话记录</div>
+    <div class="modal-body">即将导出本次对话测试的全部记录，包含 5 轮对话内容、响应时间及参数配置信息。导出格式为 JSON 文件。</div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmExport()">确认导出</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Simulated chat data - 5 rounds
+const initialMessages = [
+  { role:'user', text:'你好，我想了解一下这个平台的主要功能是什么？', time:'10:23:45' },
+  { role:'ai', text:'您好！LegendAI 智能体平台主要提供以下核心功能：\n\n**知识库管理** — 支持多种格式的文档上传、FAQ 管理、网页链接采集，构建企业专属知识体系。\n\n**智能体配置** — 灵活配置基模、ASR、TTS、Prompt 及 Skills 插件，打造个性化 AI 助手。\n\n**场景广场** — 预设拍照识图、活动配置、投诉建议、智能导览等业务场景模板。\n\n您想深入了解哪个模块？', time:'10:23:47', refs:['产品介绍-v2.4.pdf','常见问题集.md'] },
+  { role:'user', text:'知识库支持哪些文档格式？', time:'10:24:02' },
+  { role:'ai', text:'知识库目前支持以下文档格式的自动解析与向量化：\n\n| 格式 | 支持情况 |\n|------|----------|\n| PDF | 支持（含扫描版 OCR）|\n| Word (.docx) | 完全支持 |\n| Excel (.xlsx/.xls) | 表结构识别 |\n| TXT/Markdown | 原生支持 |\n| PPT (.pptx) | 文本提取 |\n\n此外还支持图片和视频素材的语义索引。单文件最大支持 **100MB**。', time:'10:24:04', refs:['知识库使用手册.pdf'] },
+  { role:'user', text:'如何创建一个新的知识库版本？', time:'10:24:20' },
+  { role:'ai', text:'创建新版本的步骤如下：\n\n1. 进入「知识库状态管理」→「版本记录」\n2. 点击右上角「新建版本」按钮\n3. 选择基础版本（可选基于已有版本增量更新）\n4. 配置本次更新的文档范围和处理策略\n5. 点击「开始构建」，系统将自动完成文档分块、向量化入库\n\n构建完成后会收到通知，即可在此页面进行对话测试验证效果。', time:'10:24:23', refs:['操作指南.md','版本管理规范.pdf'] },
+  { role:'user', text:'对话测试中的参数怎么调比较好？', time:'10:24:38' },
+  { role:'ai', text:**推荐参数调优建议：**
+
+• **Temperature（温度）**
+  - 0.3~0.5：适合事实问答、规则查询，回复稳定准确
+  - 0.7~0.9：适合通用对话、创意生成，回复更灵活
+  - 建议：正式环境用 0.3-0.5，测试阶段可用 0.7
+
+• **Top-P**
+  - 推荐保持 0.9，与 Temperature 配合控制输出多样性
+
+• **Max Tokens**
+  - 一般问答设为 1024~2048 已足够
+  - 需要长文本生成时建议 3000+
+
+• **引用知识源**
+  - 开启后每条回复都会标注参考的知识条目，方便溯源验证
+
+您可以调整右侧参数面板实时观察不同参数对回答的影响。', time:'10:24:41', refs:['最佳实践指南.pdf'] },
+  { role:'user', text:'好的，谢谢！', time:'10:24:55' },
+  { role:'ai', text:'不客气！如果您在测试过程中遇到任何问题，或需要进一步了解其他功能，随时可以提问。祝您使用愉快！', time:'10:24:57', refs:[] },
+];
+
+function renderMessages() {
+  const container = document.getElementById('chatMessages');
+  container.innerHTML = '';
+  initialMessages.forEach((m, i) => {
+    const isUser = m.role === 'user';
+    const row = document.createElement('div');
+    row.className = 'msg-row' + (isUser ? ' user-msg' : ' ai-msg');
+    if (!isUser) row.style.flexDirection = 'row';
+    else row.style.flexDirection = 'row-reverse';
+
+    const avatar = `<div class="msg-avatar ${isUser?'user':'ai'}">${isUser?'我':'AI'}</div>`;
+    let refHtml = '';
+    if (m.refs && m.refs.length > 0) {
+      refHtml = `<div class="msg-meta">${m.refs.map(r=>`<span class="ref-tag" title="${r}">📎 ${r}</span>`).join('')}</div>`;
+    }
+    const bubble = `<div class="msg-bubble ${isUser?'user':'ai'}">
+      ${formatText(m.text)}
+      <div class="msg-time">${m.time}${!isUser ? ` · ${(Math.random()*1.5+0.3).toFixed(2)}s` : ''}</div>
+      ${!isUser ? refHtml : ''}
+    </div>`;
+
+    // For user: avatar after bubble (reversed). For ai: avatar before bubble.
+    if (isUser) {
+      row.innerHTML = bubble + avatar;
+    } else {
+      row.innerHTML = avatar + bubble;
+    }
+    container.appendChild(row);
+  });
+}
+
+function formatText(text) {
+  return text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</>')
+             .replace(/\n/g,'<br>')
+             .replace(/\|(.*?)\|/g,function(m){return '<span style="color:var(--text-muted)">'+m+'</span>'});
+}
+
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const val = input.value.trim();
+  if (!val) return;
+  showToast('消息已发送','info');
+  input.value = '';
+  autoResize(input);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+
+function toggleRef(el) {
+  const track = el.querySelector('.toggle-track');
+  track.classList.toggle('on');
+}
+
+function clearChat() {
+  document.getElementById('chatMessages').innerHTML = '<div style="text-align:center;padding:60px 0;color:var(--text-muted);font-size:14px;"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:12px;opacity:0.4;"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><br>对话已清空<br><span style="font-size:12px;">输入问题开始新的测试</span></div>';
+  showToast('对话已清空','success');
+}
+
+function exportRecords() {
+  document.getElementById('exportModal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('exportModal').classList.remove('show');
+}
+function confirmExport() {
+  closeModal();
+  showToast('导出成功！文件已下载','success');
+}
+
+function showToast(msg,type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-'+type;
+  t.innerHTML = (type==='success'?'<svg width="16"height="16"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>':'<svg width="16"height="16"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><circle cx="12"cy="12"r="10"/><path d="M12 16v-4M12 8h.01"/></svg>')+' '+msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+
+// Init
+renderMessages();
+</script>
+</body>
+</html>

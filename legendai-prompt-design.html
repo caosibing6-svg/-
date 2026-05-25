@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegendAI - Prompt设计</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); display:flex; height:100vh; overflow:hidden; }
+
+/* Header */
+.header { position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--sidebar-border); display:flex; align-items:center; padding:0 20px; z-index:100; }
+.header-logo { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; color:var(--text-primary); }
+.header-actions { margin-left:auto; display:flex; gap:8px; }
+
+/* Sidebar */
+.sidebar { position:fixed; top:var(--header-h); left:0; bottom:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); overflow-y:auto; padding:16px 0; z-index:99; }
+.nav-group { padding:4px 12px; }
+.nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; padding:8px 8px 4px; }
+.nav-item { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:14px; color:var(--text-secondary); transition:var(--transition); margin:2px 0; }
+.nav-item:hover { background:var(--bg-hover); color:var(--primary); }
+.nav-item.active { background:rgba(79,110,247,0.1); color:var(--primary); font-weight:600; }
+.nav-icon { width:18px; height:18px; flex-shrink:0; }
+.sidebar-footer { padding:16px; border-top:1px solid var(--sidebar-border); margin-top:auto; font-size:12px; color:var(--text-muted); }
+.sidebar-footer .status-dot { display:inline-block; width:6px; height:6px; background:#22c55e; border-radius:50%; margin-right:4px; }
+
+/* Main */
+.main { margin-left:var(--sidebar-w); margin-top:var(--header-h); height:calc(100vh - var(--header-h)); display:flex; flex-direction:column; overflow:hidden; }
+
+/* Breadcrumb */
+.breadcrumb { padding:12px 20px; font-size:13px; color:var(--text-muted); background:var(--bg-card); border-bottom:1px solid var(--border); }
+.breadcrumb span { color:var(--text-primary); }
+
+/* Content */
+.content { flex:1; display:flex; overflow:hidden; }
+
+/* Template List */
+.template-list { width:320px; background:var(--bg-card); border-right:1px solid var(--border); display:flex; flex-direction:column; flex-shrink:0; }
+.template-list-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.template-list-header h3 { font-size:14px; font-weight:600; }
+.template-list-scroll { flex:1; overflow-y:auto; padding:8px; }
+.template-card { padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px; cursor:pointer; transition:var(--transition); }
+.template-card:hover { border-color:var(--primary); background:var(--bg-hover); }
+.template-card.selected { border-color:var(--primary); background:rgba(79,110,247,0.06); box-shadow:0 0 0 2px rgba(79,110,247,0.1); }
+.template-card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.template-card-title { font-size:13px; font-weight:600; }
+.template-card-desc { font-size:11px; color:var(--text-muted); margin-bottom:6px; }
+.template-card-meta { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-muted); }
+.template-card-actions { display:flex; gap:4px; }
+.template-card-actions button { padding:2px 6px; font-size:11px; border-radius:4px; border:1px solid var(--border); background:#fff; color:var(--text-secondary); cursor:pointer; }
+.template-card-actions button:hover { background:var(--bg-hover); }
+
+/* Editor */
+.editor { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg-card); }
+.editor-header { padding:12px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+.editor-header label { font-size:12px; font-weight:600; color:var(--text-secondary); white-space:nowrap; }
+.editor-body { flex:1; display:flex; overflow:hidden; }
+
+.editor-main { flex:1; display:flex; flex-direction:column; overflow:hidden; padding:16px; }
+.editor-textarea-wrap { flex:1; display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:#fafbfc; position:relative; }
+.editor-line-numbers { width:40px; background:#f0f2f5; border-right:1px solid var(--border); padding:10px 0; text-align:right; font-family:'Cascadia Code','Consolas',monospace; font-size:13px; color:var(--text-muted); line-height:1.6; overflow:hidden; user-select:none; }
+.editor-line-numbers div { padding-right:8px; }
+.editor-textarea { flex:1; border:none; background:transparent; padding:10px 12px; font-family:'Cascadia Code','Consolas',monospace; font-size:13px; line-height:1.6; resize:none; outline:none; color:var(--text-primary); }
+.editor-textarea::placeholder { color:var(--text-muted); }
+
+.editor-status { display:flex; align-items:center; justify-content:space-between; padding:6px 0; font-size:11px; color:var(--text-muted); }
+
+.variable-toolbar { display:flex; gap:6px; padding:8px 0; flex-wrap:wrap; }
+.variable-chip { padding:3px 10px; border-radius:12px; background:rgba(79,110,247,0.08); color:var(--primary); font-size:11px; cursor:pointer; border:1px solid rgba(79,110,247,0.2); transition:var(--transition); }
+.variable-chip:hover { background:rgba(79,110,247,0.15); }
+
+/* Preview Panel */
+.preview-panel { width:340px; border-left:1px solid var(--border); background:#fafbfc; display:flex; flex-direction:column; flex-shrink:0; }
+.preview-header { padding:12px 16px; border-bottom:1px solid var(--border); font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px; }
+.preview-body { flex:1; overflow-y:auto; padding:16px; }
+.preview-section { margin-bottom:16px; }
+.preview-section label { display:block; font-size:11px; font-weight:600; color:var(--text-secondary); margin-bottom:4px; }
+.preview-content { background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px; font-size:13px; line-height:1.6; white-space:pre-wrap; color:var(--text-primary); min-height:60px; }
+.preview-content .highlight { background:rgba(79,110,247,0.1); padding:1px 4px; border-radius:3px; color:var(--primary); font-weight:500; }
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:8px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; transition:var(--transition); white-space:nowrap; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-secondary { background:var(--bg-hover); color:var(--primary); border-color:rgba(79,110,247,0.2); }
+.btn-secondary:hover { background:rgba(79,110,247,0.1); }
+.btn-ghost { background:transparent; color:var(--text-secondary); border-color:var(--border); }
+.btn-ghost:hover { background:var(--bg-hover); }
+.btn-sm { padding:4px 10px; font-size:12px; }
+
+/* Form */
+.form-input { padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; outline:none; transition:var(--transition); font-family:inherit; }
+.form-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-select { padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; outline:none; background:#fff; font-family:inherit; }
+.form-select:focus { border-color:var(--primary); }
+
+/* Tag */
+.tag { display:inline-flex; align-items:center; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:500; }
+.tag-blue { background:#e3f2fd; color:#1565c0; }
+.tag-green { background:#e8f5e9; color:#2e7d32; }
+.tag-purple { background:#f3e5f5; color:#7b1fa2; }
+
+/* Toast */
+.toast-container { position:fixed; top:70px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:10px 16px; border-radius:8px; font-size:13px; color:#fff; box-shadow:0 4px 16px rgba(0,0,0,0.12); animation:toastIn 0.3s ease; display:flex; align-items:center; gap:8px; max-width:320px; }
+.toast.success { background:#22c55e; }
+.toast.error { background:#ef4444; }
+.toast.info { background:var(--primary); }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    LegendAI
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="savePrompt()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>保存</button>
+    <button class="btn btn-secondary" onclick="testPrompt()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>测试运行</button>
+    <button class="btn btn-ghost" onclick="exportPrompt()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>导出</button>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="nav-group"><div class="nav-group-title">工作台</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>概览仪表盘</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>对话记录</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">智能体管理</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21a8 8 0 008-8H4a8 8 0 008 8z"/></svg>智能体列表</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>模型管理</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">知识库</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>文档管理</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>知识编辑</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">应用配置</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><polyline points="16 17 8 17 8 13"/></svg>流程编排</div>
+    <div class="nav-item active"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>Prompt设计</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>AI效果评测</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>Skills/插件广场</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">系统设置</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>系统设置</div>
+  </div>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span>系统运行正常</div>
+    <div>v2.4.1 LegendAI Platform</div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="breadcrumb">LegendAI &gt; 智能体配置中心 &gt; <span>Prompt设计</span></div>
+  <div class="content">
+    <!-- Template List -->
+    <div class="template-list">
+      <div class="template-list-header">
+        <h3>Prompt模板</h3>
+        <button class="btn btn-primary btn-sm" onclick="newTemplate()">+ 新建</button>
+      </div>
+      <div class="template-list-scroll" id="templateList"></div>
+    </div>
+
+    <!-- Editor -->
+    <div class="editor" id="editorArea">
+      <div class="editor-header">
+        <label>模板名称</label>
+        <input class="form-input" id="templateName" value="客服引导" style="width:200px;" onchange="updateCurrentTemplate()" />
+        <label style="margin-left:12px;">类型</label>
+        <select class="form-select" id="templateType" style="width:140px;" onchange="updateCurrentTemplate()">
+          <option value="system">系统提示 (System)</option>
+          <option value="user">用户提示 (User)</option>
+          <option value="completion">补全提示 (Completion)</option>
+        </select>
+        <label style="margin-left:12px;">场景</label>
+        <input class="form-input" id="templateScene" value="客服对话" style="width:140px;" onchange="updateCurrentTemplate()" />
+      </div>
+      <div class="editor-body">
+        <div class="editor-main">
+          <div class="variable-toolbar">
+            <span style="font-size:11px;color:var(--text-muted);margin-right:4px;">插入变量:</span>
+            <span class="variable-chip" onclick="insertVar('{{user_input}}')">{{user_input}}</span>
+            <span class="variable-chip" onclick="insertVar('{{knowledge}}')">{{knowledge}}</span>
+            <span class="variable-chip" onclick="insertVar('{{history}}')">{{history}}</span>
+            <span class="variable-chip" onclick="insertVar('{{context}}')">{{context}}</span>
+            <span class="variable-chip" onclick="insertVar('{{language}}')">{{language}}</span>
+            <span class="variable-chip" onclick="insertVar('{{tone}}')">{{tone}}</span>
+          </div>
+          <div class="editor-textarea-wrap">
+            <div class="editor-line-numbers" id="lineNumbers"></div>
+            <textarea class="editor-textarea" id="promptEditor" placeholder="在此编写 Prompt 模板..." oninput="onEditorInput()"></textarea>
+          </div>
+          <div class="editor-status">
+            <span>字符数: <b id="charCount">0</b></span>
+            <span>行数: <b id="lineCount">0</b></span>
+            <span>变量数: <b id="varCount">0</b></span>
+          </div>
+        </div>
+        <!-- Preview Panel -->
+        <div class="preview-panel">
+          <div class="preview-header">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            实时预览
+          </div>
+          <div class="preview-body">
+            <div class="preview-section">
+              <label>测试变量</label>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <input class="form-input" id="testUserInput" placeholder="user_input" value="我的订单什么时候到？" oninput="refreshPreview()" style="font-size:12px;" />
+                <input class="form-input" id="testKnowledge" placeholder="knowledge" value="配送时效为1-3个工作日" oninput="refreshPreview()" style="font-size:12px;" />
+                <input class="form-input" id="testHistory" placeholder="history" value="用户:你好  客服:您好，有什么可以帮您？" oninput="refreshPreview()" style="font-size:12px;" />
+                <input class="form-input" id="testContext" placeholder="context" value="电商客服场景" oninput="refreshPreview()" style="font-size:12px;" />
+                <input class="form-input" id="testLanguage" placeholder="language" value="中文" oninput="refreshPreview()" style="font-size:12px;" />
+                <input class="form-input" id="testTone" placeholder="tone" value="专业友善" oninput="refreshPreview()" style="font-size:12px;" />
+              </div>
+            </div>
+            <div class="preview-section">
+              <label>渲染结果</label>
+              <div class="preview-content" id="previewContent"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// Template data
+const templates = [
+  { id:'t1', name:'客服引导', type:'system', scene:'客服对话', content:`你是一个专业的客服助手"{{tone}}"，请基于以下知识库回答用户问题。
+
+知识库内容：
+{{knowledge}}
+
+对话历史：
+{{history}}
+
+用户问题：{{user_input}}
+
+请用{{language}}回答，保持{{tone}}的态度。`, created:'2026-04-10' },
+  { id:'t2', name:'知识检索', type:'user', scene:'知识问答', content:`请根据以下参考资料回答问题。如果参考资料中没有相关信息，请明确说明。
+
+参考资料：
+{{knowledge}}
+
+用户问题：{{user_input}}
+
+请提供准确、简洁的回答，并标注信息来源。`, created:'2026-04-12' },
+  { id:'t3', name:'文档摘要', type:'completion', scene:'文档处理', content:`请对以下文档内容进行摘要，提取关键信息。
+
+文档内容：
+{{user_input}}
+
+要求：
+1. 摘要长度控制在200字以内
+2. 保留关键数据和结论
+3. 使用{{language}}输出`, created:'2026-04-15' },
+  { id:'t4', name:'翻译助手', type:'completion', scene:'多语言翻译', content:`请将以下内容翻译为{{language}}，保持原文的语气"{{tone}}"和专业术语准确性。
+
+原文：
+{{user_input}}
+
+如果遇到专业术语，请保留原文并在括号中注释。`, created:'2026-04-18' },
+  { id:'t5', name:'代码生成', type:'user', scene:'编程辅助', content:`你是一个资深{{language}}开发工程师。请根据以下需求生成代码。
+
+上下文：
+{{context}}
+
+需求：
+{{user_input}}
+
+要求：
+- 代码简洁高效
+- 添加必要的注释
+- 遵循最佳实践
+- 考虑异常处理`, created:'2026-04-22' },
+  { id:'t6', name:'多轮对话', type:'system', scene:'对话管理', content:`你是一个智能对话助手。请根据对话历史和上下文，生成自然流畅的回复。
+
+上下文信息：
+{{context}}
+
+对话历史：
+{{history}}
+
+用户最新输入：{{user_input}}
+
+要求：
+- 回复自然流畅
+- 保持上下文连贯性
+- 语气"{{tone}}"
+- 使用{{language}}回复`, created:'2026-05-01' }
+];
+
+let currentTemplateId = 't1';
+
+function typeTag(type) {
+  if (type === 'system') return '<span class="tag tag-blue">系统提示</span>';
+  if (type === 'user') return '<span class="tag tag-green">用户提示</span>';
+  return '<span class="tag tag-purple">补全提示</span>';
+}
+
+function renderTemplateList() {
+  const container = document.getElementById('templateList');
+  container.innerHTML = templates.map(t => `
+    <div class="template-card${t.id === currentTemplateId ? ' selected' : ''}" onclick="selectTemplate('${t.id}')">
+      <div class="template-card-header">
+        <span class="template-card-title">${t.name}</span>
+        ${typeTag(t.type)}
+      </div>
+      <div class="template-card-desc">${t.scene}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:11px;color:var(--text-muted);">${t.created}</span>
+        <span class="template-card-actions" onclick="event.stopPropagation()">
+          <button onclick="duplicateTemplate('${t.id}')" title="复制">复制</button>
+          <button onclick="deleteTemplate('${t.id}')" title="删除">删除</button>
+        </span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectTemplate(id) {
+  currentTemplateId = id;
+  const t = templates.find(tp => tp.id === id);
+  if (!t) return;
+  document.getElementById('templateName').value = t.name;
+  document.getElementById('templateType').value = t.type;
+  document.getElementById('templateScene').value = t.scene;
+  document.getElementById('promptEditor').value = t.content;
+  renderTemplateList();
+  onEditorInput();
+  refreshPreview();
+}
+
+function newTemplate() {
+  const newId = 't' + Date.now();
+  templates.push({ id:newId, name:'新模板', type:'system', scene:'通用', content:'', created:new Date().toISOString().slice(0,10) });
+  selectTemplate(newId);
+  document.getElementById('templateName').focus();
+  showToast('已创建新模板', 'success');
+}
+
+function duplicateTemplate(id) {
+  const t = templates.find(tp => tp.id === id);
+  if (!t) return;
+  const newId = 't' + Date.now();
+  templates.push({ ...t, id:newId, name:t.name + ' (副本)', created:new Date().toISOString().slice(0,10) });
+  selectTemplate(newId);
+  showToast('模板已复制', 'success');
+}
+
+function deleteTemplate(id) {
+  if (templates.length <= 1) { showToast('至少保留一个模板', 'error'); return; }
+  if (!confirm('确定删除该模板？')) return;
+  templates.splice(templates.findIndex(t => t.id === id), 1);
+  if (currentTemplateId === id) selectTemplate(templates[0].id);
+  else renderTemplateList();
+  showToast('模板已删除', 'info');
+}
+
+function updateCurrentTemplate() {
+  const t = templates.find(tp => tp.id === currentTemplateId);
+  if (!t) return;
+  t.name = document.getElementById('templateName').value;
+  t.type = document.getElementById('templateType').value;
+  t.scene = document.getElementById('templateScene').value;
+  t.content = document.getElementById('promptEditor').value;
+  renderTemplateList();
+  onEditorInput();
+  refreshPreview();
+}
+
+function onEditorInput() {
+  const text = document.getElementById('promptEditor').value;
+  const lines = text.split('\n');
+  document.getElementById('charCount').textContent = text.length;
+  document.getElementById('lineCount').textContent = lines.length;
+  
+  const varMatches = text.match(/\{\{.*?\}\}/g);
+  document.getElementById('varCount').textContent = varMatches ? varMatches.length : 0;
+  
+  // Render line numbers
+  const lnDiv = document.getElementById('lineNumbers');
+  lnDiv.innerHTML = lines.map((_, i) => `<div>${i+1}</div>`).join('');
+  
+  // Sync template content
+  const t = templates.find(tp => tp.id === currentTemplateId);
+  if (t) t.content = text;
+  
+  refreshPreview();
+}
+
+function insertVar(varName) {
+  const editor = document.getElementById('promptEditor');
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const text = editor.value;
+  editor.value = text.slice(0, start) + varName + text.slice(end);
+  editor.selectionStart = editor.selectionEnd = start + varName.length;
+  editor.focus();
+  onEditorInput();
+}
+
+function refreshPreview() {
+  const t = templates.find(tp => tp.id === currentTemplateId);
+  if (!t) return;
+  let content = t.content || document.getElementById('promptEditor').value;
+  
+  const testVars = {
+    '{{user_input}}': document.getElementById('testUserInput').value || '(用户输入)',
+    '{{knowledge}}': document.getElementById('testKnowledge').value || '(知识库内容)',
+    '{{history}}': document.getElementById('testHistory').value || '(对话历史)',
+    '{{context}}': document.getElementById('testContext').value || '(上下文)',
+    '{{language}}': document.getElementById('testLanguage').value || '(语言)',
+    '{{tone}}': document.getElementById('testTone').value || '(语气)'
+  };
+  
+  let result = content;
+  Object.entries(testVars).forEach(([key, val]) => {
+    result = result.replace(new RegExp(key.replace(/[{}]/g, '\\$&'), 'g'), `<span class="highlight">${val}</span>`);
+  });
+  
+  document.getElementById('previewContent').innerHTML = result || '<span style="color:var(--text-muted);">在编辑器中输入 Prompt 内容...</span>';
+}
+
+function savePrompt() {
+  updateCurrentTemplate();
+  showToast('Prompt已保存', 'success');
+}
+
+function testPrompt() {
+  updateCurrentTemplate();
+  showToast('测试运行中...', 'info');
+  setTimeout(() => showToast('测试完成！', 'success'), 1500);
+}
+
+function exportPrompt() {
+  const t = templates.find(tp => tp.id === currentTemplateId);
+  const data = { name:t.name, type:t.type, scene:t.scene, content:t.content, exportedAt:new Date().toISOString() };
+  navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+  showToast('已复制Prompt JSON到剪贴板', 'success');
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+// Init
+renderTemplateList();
+selectTemplate('t1');
+</script>
+</body>
+</html>

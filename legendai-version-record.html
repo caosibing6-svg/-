@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>版本记录 - LegendAI 管理控制台</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; display:flex; flex-direction:column; }
+a { text-decoration:none; color:inherit; }
+
+.header { height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; position:fixed; top:0; left:0; right:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+.header-left { display:flex; align-items:center; gap:8px; }
+.header-logo { font-size:18px; font-weight:700; letter-spacing:-0.3px; background:linear-gradient(135deg,var(--primary),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header-logo-sub { font-size:12px; color:var(--text-muted); margin-left:2px; }
+.header-breadcrumb { display:flex; align-items:center; margin-left:32px; gap:6px; font-size:13px; color:var(--text-secondary); }
+.header-breadcrumb span { color:var(--text-muted); }
+.header-breadcrumb .current { color:var(--text-primary); font-weight:500; }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-btn { width:34px; height:34px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:var(--transition); position:relative; }
+.header-btn:hover { background:var(--bg-hover); border-color:var(--primary); }
+.header-btn .badge { position:absolute; top:-4px; right:-4px; width:18px; height:18px; background:#EF4444; color:#fff; font-size:10px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.header-avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; cursor:pointer; }
+
+.layout { display:flex; margin-top:var(--header-h); min-height:calc(100vh - var(--header-h)); }
+.sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); flex-shrink:0; overflow-y:auto; padding:12px 0; position:fixed; left:0; top:var(--header-h); bottom:0; }
+.sidebar .nav-group { margin-bottom:4px; }
+.sidebar .nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; padding:8px 16px 4px; letter-spacing:0.5px; }
+.sidebar .nav-item { display:flex; align-items:center; gap:10px; padding:9px 16px; font-size:13px; color:var(--text-secondary); cursor:pointer; transition:var(--transition); border-left:3px solid transparent; position:relative; }
+.sidebar .nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+.sidebar .nav-item.active { background:linear-gradient(90deg,rgba(79,110,247,0.12),rgba(124,77,255,0.06)); color:var(--primary); font-weight:500; border-left-color:var(--primary); }
+.sidebar .nav-item .arrow { margin-left:auto; font-size:10px; transition:var(--transition); }
+.sidebar .nav-sub { padding-left:24px; }
+.sidebar .nav-sub .nav-item { font-size:12px; padding:7px 16px; }
+.main { margin-left:var(--sidebar-w); flex:1; padding:24px; overflow-y:auto; }
+
+.card { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:var(--glow); border:1px solid var(--border); }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); white-space:nowrap; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; }
+.btn-primary:hover { box-shadow:0 4px 14px rgba(79,110,247,0.35); transform:translateY(-1px); }
+.btn-secondary { background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--bg-hover); border-color:var(--primary); }
+.btn-ghost { background:transparent; color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-hover); color:var(--primary); }
+.btn-warning { background:#FFFBEB; color:#D97706; border:1px solid #FDE68A; }
+.btn-warning:hover { background:#FEF3C7; }
+.btn-sm { padding:4px 10px; font-size:12px; }
+.form-select { padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); outline:none; cursor:pointer; transition:var(--transition); }
+.form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.tag { display:inline-flex; align-items:center; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:500; }
+.tag-green { background:#ECFDF5; color:#059669; }
+.tag-blue { background:#EFF6FF; color:#2563EB; }
+.tag-yellow { background:#FFFBEB; color:#D97706; }
+.tag-red { background:#FEF2F2; color:#DC2626; }
+.tag-purple { background:#F5F3FF; color:#7C3AED; }
+.icon-svg { width:16px; height:16px; flex-shrink:0; }
+
+.tabs { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:20px; }
+.tab { padding:10px 20px; font-size:13px; font-weight:500; color:var(--text-secondary); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; transition:var(--transition); }
+.tab:hover { color:var(--primary); }
+.tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+
+table { width:100%; border-collapse:collapse; }
+thead th { background:#F8FAFC; padding:10px 14px; text-align:left; font-size:12px; font-weight:600; color:var(--text-secondary); border-bottom:1px solid var(--border); }
+tbody td { padding:12px 14px; font-size:13px; color:var(--text-primary); border-bottom:1px solid var(--border); }
+tbody tr:hover { background:var(--bg-hover); }
+.pagination { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:16px 0; }
+.pagination .page-btn { width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; transition:var(--transition); }
+.pagination .page-btn:hover { border-color:var(--primary); color:var(--primary); }
+.pagination .page-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.pagination .page-info { font-size:12px; color:var(--text-muted); }
+
+/* Timeline */
+.timeline { position:relative; padding-left:24px; }
+.timeline::before { content:''; position:absolute; left:8px; top:0; bottom:0; width:2px; background:var(--border); }
+.tl-item { position:relative; padding:12px 0 20px 24px; }
+.tl-item::before { content:''; position:absolute; left:-18px; top:16px; width:10px; height:10px; border-radius:50%; background:var(--primary); border:2px solid var(--bg-card); box-shadow:0 0 0 2px var(--primary); }
+.tl-item .tl-header { font-size:13px; font-weight:500; }
+.tl-item .tl-desc { font-size:12px; color:var(--text-muted); margin-top:2px; }
+.tl-item .tl-tag { margin-top:4px; }
+
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1000; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:0 8px 40px rgba(0,0,0,0.2); padding:24px; animation:slideUp 0.25s ease; width:520px; max-width:90vw; }
+.modal h3 { font-size:16px; margin-bottom:16px; }
+.modal .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+.toast-container { position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:12px 20px; border-radius:10px; background:var(--bg-card); box-shadow:0 4px 20px rgba(0,0,0,0.15); font-size:13px; display:flex; align-items:center; gap:8px; animation:toastIn 0.3s ease; }
+.toast.success { border-left:3px solid #10B981; }
+.toast.error { border-left:3px solid #EF4444; }
+.toast.warning { border-left:3px solid #F59E0B; }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+@media (max-width:1024px) { .sidebar { display:none; } .main { margin-left:0; } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    <span class="header-logo">LegendAI</span>
+    <span class="header-logo-sub">管理控制台</span>
+  </div>
+  <div class="header-breadcrumb">
+    <span>LegendAI</span><span>/</span>
+    <span>知识库管理</span><span>/</span>
+    <span class="current">版本记录</span>
+  </div>
+  <div class="header-right">
+    <button class="header-btn" onclick="showToast('您有1条新通知','info')">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span class="badge">1</span>
+    </button>
+    <div class="header-avatar">李</div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="nav-group-title">智能体知识库管理</div>
+    <div class="nav-item" onclick="location.href='legendai-doc-process.html'">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      文档处理
+      <span class="arrow">▶</span>
+    </div>
+    <div class="nav-item active" style="font-weight:500;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      知识库状态管理
+      <span class="arrow">▼</span>
+    </div>
+    <div class="nav-sub">
+      <div class="nav-item active">版本记录/上传记录</div>
+      <div class="nav-item">版本对话测试体验</div>
+    </div>
+    <div class="nav-group-title">智能体配置中心</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      应用配置
+      <span class="arrow">▶</span>
+    </div>
+    <div class="nav-group-title">场景广场</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      拍照识图
+    </div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">活动配置</div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">投诉配置</div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">地图配置</div>
+    <div class="nav-group-title">智能体数据运营</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      AI调用统计
+    </div>
+    <div class="nav-group-title">平台管理</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      账号创建
+    </div>
+  </aside>
+
+  <main class="main">
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:20px;">版本记录 / 上传记录</h2>
+
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <span style="font-size:13px;font-weight:500;color:var(--text-secondary);">知识库：</span>
+      <select class="form-select" id="kbSelect" onchange="renderCurrentTab()">
+        <option value="">全部知识库</option>
+        <option value="景区知识库">景区知识库</option>
+        <option value="产品知识库">产品知识库</option>
+        <option value="售后知识库">售后知识库</option>
+        <option value="运营知识库">运营知识库</option>
+      </select>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('version',this)">版本记录</div>
+      <div class="tab" onclick="switchTab('upload',this)">上传记录</div>
+    </div>
+
+    <!-- Version Records -->
+    <div class="card" id="versionTab" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>版本号</th><th>版本说明</th><th>文档数量</th><th>创建人</th><th>创建时间</th><th>状态</th><th>操作</th></tr>
+        </thead>
+        <tbody id="versionBody"></tbody>
+      </table>
+      <div class="pagination" id="versionPagination"></div>
+    </div>
+
+    <!-- Upload Records -->
+    <div class="card" id="uploadTab" style="overflow-x:auto;display:none;">
+      <table>
+        <thead>
+          <tr><th>文件名</th><th>上传人</th><th>文件大小</th><th>知识库</th><th>处理状态</th><th>上传时间</th><th>耗时</th></tr>
+        </thead>
+        <tbody id="uploadBody"></tbody>
+      </table>
+      <div class="pagination" id="uploadPagination"></div>
+    </div>
+
+    <!-- Rollback Confirm Modal -->
+    <div class="modal-overlay" id="rollbackModal" style="display:none;">
+      <div class="modal">
+        <h3>确认版本回滚</h3>
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+          将知识库 <strong id="rollbackKb"></strong> 回滚到版本 <strong id="rollbackVer"></strong>，当前版本的修改将丢失。是否继续？
+        </p>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" onclick="closeRollbackModal()">取消</button>
+          <button class="btn btn-warning" onclick="confirmRollback()">确认回滚</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+let currentTab = 'version';
+let versionPage = 1;
+let uploadPage = 1;
+const pageSize = 8;
+let rollbackTarget = null;
+
+const versionData = [
+  {ver:'v3.1.0',desc:'优化智能问答准确率，新增图片识别能力，修复TTS语音断句问题',count:342,creator:'李工程师',time:'2026-05-20 14:30',kb:'景区知识库',status:'current'},
+  {ver:'v3.0.2',desc:'修复Prompt模板变量替换bug，更新售后流程文档',count:338,creator:'王运营',time:'2026-05-18 09:15',kb:'景区知识库',status:'history'},
+  {ver:'v3.0.1',desc:'新增投诉自动回复流程，优化地图点位搜索速度',count:325,creator:'李工程师',time:'2026-05-15 16:42',kb:'景区知识库',status:'history'},
+  {ver:'v3.0.0',desc:'大版本升级：支持多模态输入，新增视频理解能力',count:310,creator:'张架构',time:'2026-05-10 10:00',kb:'景区知识库',status:'history'},
+  {ver:'v2.5.1',desc:'修复网页链接抓取偶发失败问题',count:298,creator:'陈开发',time:'2026-05-05 11:20',kb:'产品知识库',status:'current'},
+  {ver:'v2.5.0',desc:'新增批量文档处理功能，优化上传速度',count:285,creator:'张架构',time:'2026-04-28 08:30',kb:'产品知识库',status:'history'},
+  {ver:'v2.4.3',desc:'更新产品知识库FAQ内容，修复搜索高亮bug',count:270,creator:'王运营',time:'2026-04-20 15:10',kb:'产品知识库',status:'history'},
+  {ver:'v2.4.2',desc:'新增售后知识库测评数据，优化模型微调参数',count:156,creator:'李工程师',time:'2026-04-15 09:45',kb:'售后知识库',status:'current'},
+  {ver:'v2.4.1',desc:'修复知识库索引构建内存溢出问题',count:265,creator:'陈开发',time:'2026-04-10 14:00',kb:'产品知识库',status:'history'},
+  {ver:'v2.4.0',desc:'新增多知识库联动检索能力，支持跨库问答',count:240,creator:'张架构',time:'2026-04-05 10:30',kb:'产品知识库',status:'history'}
+];
+
+const uploadData = [
+  {file:'景区常见问题FAQ_v2.3.pdf',user:'王运营',size:'2.4 MB',kb:'景区知识库',status:'completed',time:'2026-05-20 14:30',duration:'12秒'},
+  {file:'产品功能说明文档.docx',user:'李工程师',size:'1.8 MB',kb:'产品知识库',status:'completed',time:'2026-05-20 10:15',duration:'8秒'},
+  {file:'游客投诉处理流程.md',user:'陈开发',size:'256 KB',kb:'售后知识库',status:'completed',time:'2026-05-19 16:42',duration:'3秒'},
+  {file:'景区导览地图点位.xlsx',user:'王运营',size:'890 KB',kb:'景区知识库',status:'completed',time:'2026-05-19 09:22',duration:'15秒'},
+  {file:'智能导览功能介绍.pptx',user:'张架构',size:'5.6 MB',kb:'运营知识库',status:'completed',time:'2026-05-18 08:10',duration:'45秒'},
+  {file:'AI助手知识库指南.md',user:'李工程师',size:'128 KB',kb:'产品知识库',status:'completed',time:'2026-05-17 11:30',duration:'2秒'},
+  {file:'产品演示视频素材.mp4',user:'王运营',size:'380 MB',kb:'运营知识库',status:'failed',time:'2026-05-17 15:20',duration:'超时'},
+  {file:'景区讲解脚本_v5.docx',user:'陈开发',size:'3.2 MB',kb:'景区知识库',status:'completed',time:'2026-05-16 13:40',duration:'18秒'},
+  {file:'售后维修手册_v3.txt',user:'李工程师',size:'512 KB',kb:'售后知识库',status:'processing',time:'2026-05-21 08:45',duration:'进行中'},
+  {file:'运营数据分析报告 2026Q1.xlsx',user:'王运营',size:'1.5 MB',kb:'运营知识库',status:'completed',time:'2026-05-15 09:00',duration:'10秒'}
+];
+
+const statusTagMap = {completed:'tag-green',processing:'tag-yellow',failed:'tag-red',current:'tag-green',history:'tag-blue'};
+const statusLabelMap = {completed:'已完成',processing:'处理中',failed:'失败',current:'当前版本',history:'历史版本'};
+
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('versionTab').style.display = tab === 'version' ? '' : 'none';
+  document.getElementById('uploadTab').style.display = tab === 'upload' ? '' : 'none';
+  renderCurrentTab();
+}
+
+function getFilteredData(data) {
+  const kb = document.getElementById('kbSelect').value;
+  return kb ? data.filter(d => d.kb === kb) : data;
+}
+
+function renderCurrentTab() {
+  if (currentTab === 'version') renderVersionTable();
+  else renderUploadTable();
+}
+
+function renderVersionTable() {
+  const data = getFilteredData(versionData);
+  const start = (versionPage - 1) * pageSize;
+  const pageData = data.slice(start, start + pageSize);
+
+  document.getElementById('versionBody').innerHTML = pageData.map(v => `
+    <tr>
+      <td><strong>${v.ver}</strong></td>
+      <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${v.desc}</td>
+      <td>${v.count}</td>
+      <td>${v.creator}</td>
+      <td>${v.time}</td>
+      <td><span class="tag ${statusTagMap[v.status]}">${statusLabelMap[v.status]}</span></td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          ${v.status==='history'?`<button class="btn btn-warning btn-sm" onclick="openRollback('${v.ver}','${v.kb}')">回滚</button>`:''}
+          <button class="btn btn-ghost btn-sm" onclick="showToast('版本对比: ${v.ver}','info')">对比</button>
+          <button class="btn btn-ghost btn-sm" onclick="showToast('导出版本: ${v.ver}','success')">导出</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  renderPagination('versionPagination', data.length, versionPage, p => { versionPage = p; renderVersionTable(); });
+}
+
+function renderUploadTable() {
+  const data = getFilteredData(uploadData);
+  const start = (uploadPage - 1) * pageSize;
+  const pageData = data.slice(start, start + pageSize);
+
+  document.getElementById('uploadBody').innerHTML = pageData.map(u => `
+    <tr>
+      <td>${u.file}</td>
+      <td>${u.user}</td>
+      <td>${u.size}</td>
+      <td>${u.kb}</td>
+      <td><span class="tag ${statusTagMap[u.status]}">${statusLabelMap[u.status]}</span></td>
+      <td>${u.time}</td>
+      <td>${u.duration}</td>
+    </tr>
+  `).join('');
+
+  renderPagination('uploadPagination', data.length, uploadPage, p => { uploadPage = p; renderUploadTable(); });
+}
+
+function renderPagination(containerId, total, current, goPage) {
+  const totalPages = Math.ceil(total / pageSize) || 1;
+  const container = document.getElementById(containerId);
+  let html = `<span class="page-info">第 ${current} / ${totalPages} 页</span>`;
+  html += `<button class="page-btn" onclick="event.stopPropagation();" ${current===1?'disabled':''} style="opacity:${current===1?0.4:1}" onClick="(${goPage.toString()})(${current-1})">◀</button>`;
+  for (let i = 1; i <= totalPages; i++) {
+    if (totalPages <= 7 || i === 1 || i === totalPages || Math.abs(i - current) <= 1) {
+      html += `<button class="page-btn ${i===current?'active':''}" onclick="event.stopPropagation();(${goPage.toString()})(${i})">${i}</button>`;
+    } else if ((i === 2 && current > 3) || (i === totalPages - 1 && current < totalPages - 2)) {
+      html += `<span style="padding:0 4px;color:var(--text-muted);">...</span>`;
+    }
+  }
+  html += `<button class="page-btn" onclick="event.stopPropagation();" ${current===totalPages?'disabled':''} style="opacity:${current===totalPages||totalPages===0?0.4:1}" onClick="(${goPage.toString()})(${current+1})">▶</button>`;
+  container.innerHTML = html;
+}
+
+function openRollback(ver, kb) {
+  rollbackTarget = {ver, kb};
+  document.getElementById('rollbackVer').textContent = ver;
+  document.getElementById('rollbackKb').textContent = kb;
+  document.getElementById('rollbackModal').style.display = 'flex';
+}
+
+function closeRollbackModal() {
+  document.getElementById('rollbackModal').style.display = 'none';
+  rollbackTarget = null;
+}
+
+function confirmRollback() {
+  if (!rollbackTarget) return;
+  showToast(`知识库 ${rollbackTarget.kb} 已回滚到 ${rollbackTarget.ver}`, 'success');
+  closeRollbackModal();
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2800);
+}
+
+renderVersionTable();
+</script>
+</body>
+</html>

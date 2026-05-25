@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegendAI - AI效果评测</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); display:flex; height:100vh; overflow:hidden; }
+
+/* Header */
+.header { position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--sidebar-border); display:flex; align-items:center; padding:0 20px; z-index:100; }
+.header-logo { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; color:var(--text-primary); }
+.header-actions { margin-left:auto; display:flex; gap:8px; }
+
+/* Sidebar */
+.sidebar { position:fixed; top:var(--header-h); left:0; bottom:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); overflow-y:auto; padding:16px 0; z-index:99; }
+.nav-group { padding:4px 12px; }
+.nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; padding:8px 8px 4px; }
+.nav-item { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:14px; color:var(--text-secondary); transition:var(--transition); margin:2px 0; }
+.nav-item:hover { background:var(--bg-hover); color:var(--primary); }
+.nav-item.active { background:rgba(79,110,247,0.1); color:var(--primary); font-weight:600; }
+.nav-icon { width:18px; height:18px; flex-shrink:0; }
+.sidebar-footer { padding:16px; border-top:1px solid var(--sidebar-border); margin-top:auto; font-size:12px; color:var(--text-muted); }
+.sidebar-footer .status-dot { display:inline-block; width:6px; height:6px; background:#22c55e; border-radius:50%; margin-right:4px; }
+
+/* Main */
+.main { margin-left:var(--sidebar-w); margin-top:var(--header-h); height:calc(100vh - var(--header-h)); overflow-y:auto; display:flex; flex-direction:column; }
+.breadcrumb { padding:12px 20px; font-size:13px; color:var(--text-muted); background:var(--bg-card); border-bottom:1px solid var(--border); }
+.breadcrumb span { color:var(--text-primary); }
+
+/* Content */
+.content { padding:16px 20px; flex:1; }
+
+/* Stats Cards */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px; }
+.stat-card { background:var(--bg-card); border-radius:var(--card-radius); padding:16px 20px; border:1px solid var(--border); }
+.stat-card-label { font-size:12px; color:var(--text-muted); margin-bottom:6px; }
+.stat-card-value { font-size:28px; font-weight:700; color:var(--text-primary); }
+.stat-card-sub { font-size:11px; color:var(--text-muted); margin-top:4px; }
+.stat-card-acc { color:#22c55e; }
+
+/* Table */
+.table-container { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); overflow:hidden; }
+.table-header { padding:14px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+.table-header h3 { font-size:14px; font-weight:600; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; }
+table th { font-size:12px; font-weight:600; color:var(--text-muted); text-align:left; padding:10px 16px; background:#fafbfc; border-bottom:1px solid var(--border); }
+table td { font-size:13px; padding:12px 16px; border-bottom:1px solid var(--border); color:var(--text-secondary); }
+table tr:last-child td { border-bottom:none; }
+table tr:hover td { background:var(--bg-hover); }
+
+/* Tag */
+.tag { display:inline-flex; align-items:center; padding:2px 10px; border-radius:10px; font-size:11px; font-weight:500; }
+.tag-blue { background:#e3f2fd; color:#1565c0; }
+.tag-green { background:#e8f5e9; color:#2e7d32; }
+.tag-red { background:#ffebee; color:#c62828; }
+.tag-yellow { background:#fff3e0; color:#e65100; }
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:8px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; transition:var(--transition); white-space:nowrap; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-secondary { background:var(--bg-hover); color:var(--primary); border-color:rgba(79,110,247,0.2); }
+.btn-secondary:hover { background:rgba(79,110,247,0.1); }
+.btn-ghost { background:transparent; color:var(--text-secondary); border-color:var(--border); }
+.btn-ghost:hover { background:var(--bg-hover); }
+.btn-danger { background:#ef4444; color:#fff; }
+.btn-danger:hover { background:#dc2626; }
+.btn-sm { padding:4px 10px; font-size:12px; }
+
+/* Form */
+.form-input { width:100%; padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; outline:none; transition:var(--transition); font-family:inherit; }
+.form-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-select { width:100%; padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; outline:none; background:#fff; font-family:inherit; }
+.form-select:focus { border-color:var(--primary); }
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px; }
+
+/* Checkbox group */
+.checkbox-group { display:flex; flex-wrap:wrap; gap:8px; }
+.checkbox-item { display:flex; align-items:center; gap:4px; font-size:13px; }
+.checkbox-item input { accent-color:var(--primary); }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1000; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); width:90%; max-width:900px; max-height:85vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,0.15); }
+.modal-lg { max-width:1000px; }
+.modal-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-header h3 { font-size:16px; font-weight:600; }
+.modal-body { padding:20px; overflow-y:auto; flex:1; }
+.modal-footer { padding:12px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+.modal-close { background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-muted); padding:4px; line-height:1; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+/* Radar chart */
+.radar-wrap { text-align:center; margin:16px 0; }
+
+/* Compare table */
+.compare-table { width:100%; border-collapse:collapse; font-size:12px; margin:12px 0; }
+.compare-table th, .compare-table td { padding:8px 12px; border:1px solid var(--border); text-align:center; }
+.compare-table th { background:#f0f2f5; font-weight:600; }
+.best-score { color:#22c55e; font-weight:700; }
+
+/* Sample compare */
+.sample-item { background:#fafbfc; border-radius:8px; padding:12px; margin-bottom:12px; border:1px solid var(--border); }
+.sample-label { font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:4px; }
+.sample-text { font-size:12px; color:var(--text-primary); line-height:1.5; }
+
+/* Toast */
+.toast-container { position:fixed; top:70px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:10px 16px; border-radius:8px; font-size:13px; color:#fff; box-shadow:0 4px 16px rgba(0,0,0,0.12); animation:toastIn 0.3s ease; display:flex; align-items:center; gap:8px; max-width:320px; }
+.toast.success { background:#22c55e; }
+.toast.error { background:#ef4444; }
+.toast.info { background:var(--primary); }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    LegendAI
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="openNewEvalModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新建评测任务</button>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="nav-group"><div class="nav-group-title">工作台</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>概览仪表盘</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>对话记录</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">智能体管理</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21a8 8 0 008-8H4a8 8 0 008 8z"/></svg>智能体列表</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>模型管理</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">知识库</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>文档管理</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>知识编辑</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">应用配置</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><polyline points="16 17 8 17 8 13"/></svg>流程编排</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>Prompt设计</div>
+    <div class="nav-item active"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>AI效果评测</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>Skills/插件广场</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">系统设置</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>系统设置</div>
+  </div>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span>系统运行正常</div>
+    <div>v2.4.1 LegendAI Platform</div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="breadcrumb">LegendAI &gt; 智能体配置中心 &gt; <span>AI效果评测</span></div>
+  <div class="content">
+    <!-- Stats Cards -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-card-label">评测任务总数</div>
+        <div class="stat-card-value">24</div>
+        <div class="stat-card-sub">累计评测任务</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">进行中</div>
+        <div class="stat-card-value" style="color:var(--primary);">3</div>
+        <div class="stat-card-sub">正在执行的评测</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">平均准确率</div>
+        <div class="stat-card-value stat-card-acc">89.2%</div>
+        <div class="stat-card-sub">所有任务的加权平均</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">本月评测</div>
+        <div class="stat-card-value" style="color:var(--accent);">8</div>
+        <div class="stat-card-sub">2026年5月新增</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-container">
+      <div class="table-header">
+        <h3>评测任务列表</h3>
+        <div style="display:flex;gap:8px;">
+          <input class="form-input" placeholder="搜索任务..." style="width:200px;" oninput="filterTasks(this.value)" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>任务名称</th>
+              <th>评测模型</th>
+              <th>评测集</th>
+              <th>评测指标</th>
+              <th>状态</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="taskTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- New Eval Modal -->
+<div id="newEvalModal" style="display:none;">
+  <div class="modal-overlay" onclick="closeNewEvalModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3>新建评测任务</h3>
+        <button class="modal-close" onclick="closeNewEvalModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>任务名称</label>
+          <input class="form-input" id="evalName" placeholder="输入任务名称" />
+        </div>
+        <div class="form-group">
+          <label>评测模型（可多选）</label>
+          <div class="checkbox-group">
+            <label class="checkbox-item"><input type="checkbox" value="gpt-4" />GPT-4</label>
+            <label class="checkbox-item"><input type="checkbox" value="gpt-4-turbo" />GPT-4 Turbo</label>
+            <label class="checkbox-item"><input type="checkbox" value="claude-3" />Claude 3</label>
+            <label class="checkbox-item"><input type="checkbox" value="gemini-pro" />Gemini Pro</label>
+            <label class="checkbox-item"><input type="checkbox" value="qwen-max" />Qwen Max</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>评测集</label>
+          <select class="form-select" id="evalDataset">
+            <option value="">-- 选择评测集 --</option>
+            <option>客服对话评测集 v2.1</option>
+            <option>知识问答评测集 v1.0</option>
+            <option>代码生成评测集 v3.0</option>
+            <option>通用能力评测集 v1.5</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>评测指标</label>
+          <div class="checkbox-group">
+            <label class="checkbox-item"><input type="checkbox" value="accuracy" />准确率</label>
+            <label class="checkbox-item"><input type="checkbox" value="recall" />召回率</label>
+            <label class="checkbox-item"><input type="checkbox" value="f1" />F1</label>
+            <label class="checkbox-item"><input type="checkbox" value="bleu" />BLEU</label>
+            <label class="checkbox-item"><input type="checkbox" value="rouge" />ROUGE</label>
+            <label class="checkbox-item"><input type="checkbox" value="latency" />响应时间</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>并发数</label>
+          <select class="form-select" id="evalConcurrency">
+            <option>1</option><option>2</option><option>4</option><option>8</option><option>16</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeNewEvalModal()">取消</button>
+        <button class="btn btn-primary" onclick="submitEval()">创建任务</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div id="reportModal" style="display:none;">
+  <div class="modal-overlay" onclick="closeReportModal()">
+    <div class="modal modal-lg" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3>评测报告</h3>
+        <button class="modal-close" onclick="closeReportModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="reportBody">
+        <!-- Populated by JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="reRunEval()">重新评测</button>
+        <button class="btn btn-ghost" onclick="closeReportModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// Task data
+const tasks = [
+  { id:'e1', name:'客服模型对比评测', models:'GPT-4, Qwen Max', dataset:'客服对话评测集 v2.1', metrics:'准确率,F1,BLUE', status:'completed', created:'2026-05-20', accuracy:91.2, recall:88.7, f1:89.9, bleu:85.3, rouge:82.1, latency:320 },
+  { id:'e2', name:'知识检索准确性评测', models:'GPT-4 Turbo, Claude 3', dataset:'知识问答评测集 v1.0', metrics:'准确率,召回率,F1', status:'running', created:'2026-05-22', accuracy:null, recall:null, f1:null },
+  { id:'e3', name:'多语言翻译评测', models:'GPT-4, Gemini Pro', dataset:'通用能力评测集 v1.5', metrics:'BLUE,ROUGE', status:'completed', created:'2026-05-18', accuracy:87.5, recall:null, f1:null, bleu:91.2, rouge:88.6, latency:280 },
+  { id:'e4', name:'代码生成质量评测', models:'GPT-4 Turbo, Qwen Max', dataset:'代码生成评测集 v3.0', metrics:'准确率,F1,响应时间', status:'completed', created:'2026-05-15', accuracy:84.3, recall:null, f1:86.1, bleu:null, rouge:null, latency:450 },
+  { id:'e5', name:'意图识别评测 v2', models:'GPT-4, Claude 3, Gemini Pro', dataset:'客服对话评测集 v2.1', metrics:'准确率,召回率,F1,BLUE', status:'failed', created:'2026-05-21', accuracy:null, recall:null },
+  { id:'e6', name:'A/B对比测试', models:'GPT-4 Turbo', dataset:'通用能力评测集 v1.5', metrics:'准确率,响应时间', status:'running', created:'2026-05-24', accuracy:null, recall:null }
+];
+
+function statusTag(status) {
+  if (status === 'completed') return '<span class="tag tag-green">已完成</span>';
+  if (status === 'running') return '<span class="tag tag-blue">进行中</span>';
+  return '<span class="tag tag-red">失败</span>';
+}
+
+function renderTable(filter) {
+  const tbody = document.getElementById('taskTableBody');
+  const filtered = filter ? tasks.filter(t => t.name.includes(filter)) : tasks;
+  tbody.innerHTML = filtered.map(t => `
+    <tr>
+      <td style="font-weight:500;color:var(--text-primary);">${t.name}</td>
+      <td>${t.models}</td>
+      <td>${t.dataset}</td>
+      <td>${t.metrics}</td>
+      <td>${statusTag(t.status)}</td>
+      <td>${t.created}</td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <button class="btn btn-sm btn-secondary" onclick="openReportModal('${t.id}')" ${t.status==='failed'?'disabled':''}>查看报告</button>
+          <button class="btn btn-sm btn-ghost" onclick="reRunEvalSingle('${t.id}')">重新评测</button>
+          <button class="btn btn-sm btn-ghost" style="color:#ef4444;" onclick="deleteTask('${t.id}')">删除</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterTasks(query) { renderTable(query); }
+
+// New Eval Modal
+function openNewEvalModal() {
+  document.getElementById('newEvalModal').style.display = 'block';
+}
+function closeNewEvalModal() {
+  document.getElementById('newEvalModal').style.display = 'none';
+}
+function submitEval() {
+  const name = document.getElementById('evalName').value || '未命名任务';
+  const models = Array.from(document.querySelectorAll('#newEvalModal .checkbox-item input[type=checkbox]:checked')).map(c => c.value).join(', ') || '未选择';
+  const dataset = document.getElementById('evalDataset').value || '未选择';
+  const metrics = Array.from(document.querySelectorAll('#newEvalModal .form-group:nth-child(4) .checkbox-item input:checked')).map(c => c.value).join(',') || '未选择';
+  tasks.push({ id:'e'+Date.now(), name, models, dataset, metrics, status:'running', created:new Date().toISOString().slice(0,10) });
+  renderTable();
+  closeNewEvalModal();
+  showToast('评测任务已创建', 'success');
+}
+
+// Report Modal with Radar Chart
+let currentReportTask = null;
+function openReportModal(taskId) {
+  currentReportTask = tasks.find(t => t.id === taskId);
+  if (!currentReportTask || currentReportTask.status === 'failed') return;
+  document.getElementById('reportModal').style.display = 'block';
+  
+  const t = currentReportTask;
+  const reportBody = document.getElementById('reportBody');
+  
+  // Radar chart data
+  const radarPoints = [
+    { label:'准确率', value:t.accuracy || 85, max:100 },
+    { label:'召回率', value:t.recall || 80, max:100 },
+    { label:'F1', value:t.f1 || 82, max:100 },
+    { label:'BLEU', value:t.bleu || 78, max:100 },
+    { label:'ROUGE', value:t.rouge || 75, max:100 },
+    { label:'响应速度', value:t.latency ? Math.max(0, 100 - t.latency/10) : 68, max:100 }
+  ];
+  
+  // Generate radar SVG
+  const cx = 150, cy = 150, r = 120, n = radarPoints.length;
+  let radarSvg = '';
+  
+  // Grid circles
+  for (let level = 0.25; level <= 1; level += 0.25) {
+    const pts = radarPoints.map((_, i) => {
+      const angle = (i * 2 * Math.PI / n) - Math.PI / 2;
+      return `${cx + r * level * Math.cos(angle)},${cy + r * level * Math.sin(angle)}`;
+    }).join(' ');
+    radarSvg += `<polygon points="${pts}" fill="none" stroke="#e2e8f0" stroke-width="1"/>`;
+  }
+  
+  // Axis lines
+  radarPoints.forEach((_, i) => {
+    const angle = (i * 2 * Math.PI / n) - Math.PI / 2;
+    radarSvg += `<line x1="${cx}" y1="${cy}" x2="${cx + r * Math.cos(angle)}" y2="${cy + r * Math.sin(angle)}" stroke="#e2e8f0" stroke-width="1"/>`;
+  });
+  
+  // Labels
+  radarPoints.forEach((p, i) => {
+    const angle = (i * 2 * Math.PI / n) - Math.PI / 2;
+    const lx = cx + (r + 30) * Math.cos(angle);
+    const ly = cy + (r + 30) * Math.sin(angle);
+    radarSvg += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#5a6b85">${p.label}<tspan x="${lx}" dy="14" font-size="11" fill="#94a3b8">${p.value}</tspan></text>`;
+  });
+  
+  // Data polygon
+  const dataPts = radarPoints.map((p, i) => {
+    const angle = (i * 2 * Math.PI / n) - Math.PI / 2;
+    return `${cx + r * (p.value/100) * Math.cos(angle)},${cy + r * (p.value/100) * Math.sin(angle)}`;
+  }).join(' ');
+  radarSvg += `<polygon points="${dataPts}" fill="rgba(79,110,247,0.2)" stroke="#4F6EF7" stroke-width="2"/>`;
+  
+  // Data dots
+  radarPoints.forEach((p, i) => {
+    const angle = (i * 2 * Math.PI / n) - Math.PI / 2;
+    const dx = cx + r * (p.value/100) * Math.cos(angle);
+    const dy = cy + r * (p.value/100) * Math.sin(angle);
+    radarSvg += `<circle cx="${dx}" cy="${dy}" r="4" fill="#4F6EF7"/>`;
+  });
+  
+  const overallScore = t.accuracy ? `${t.accuracy}%` : '评测中...';
+  
+  reportBody.innerHTML = `
+    <div style="margin-bottom:16px;">
+      <span style="font-size:14px;font-weight:600;">${t.name}</span>
+      <span style="margin-left:12px;font-size:12px;color:var(--text-muted);">${t.models} · ${t.dataset}</span>
+      <div style="margin-top:8px;font-size:24px;font-weight:700;color:${t.accuracy>85?'#22c55e':t.accuracy>70?'#f59e0b':'#ef4444'};">综合得分: ${overallScore}</div>
+    </div>
+    <div class="radar-wrap">
+      <svg width="320" height="330" viewBox="0 0 300 330">${radarSvg}</svg>
+    </div>
+    <h4 style="margin:16px 0 8px;font-size:13px;">模型对比</h4>
+    <table class="compare-table">
+      <thead>
+        <tr><th>模型</th><th>准确率</th><th>召回率</th><th>F1</th><th>BLEU</th><th>ROUGE</th><th>响应时间(ms)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>GPT-4</td>
+          <td class="best-score">91.2%</td><td>88.7%</td><td class="best-score">89.9%</td><td>85.3%</td><td>82.1%</td><td>320</td>
+        </tr>
+        <tr>
+          <td>Qwen Max</td>
+          <td>87.5%</td><td>85.3%</td><td>86.4%</td><td class="best-score">87.8%</td><td class="best-score">84.6%</td><td class="best-score">280</td>
+        </tr>
+        <tr>
+          <td>Claude 3</td>
+          <td>89.8%</td><td class="best-score">90.1%</td><td>89.9%</td><td>84.1%</td><td>81.3%</td><td>450</td>
+        </tr>
+      </tbody>
+    </table>
+    <h4 style="margin:16px 0 8px;font-size:13px;">样例对比</h4>
+    <div class="sample-item">
+      <div class="sample-label">用户输入</div>
+      <div class="sample-text">"我想查询我的订单状态，订单号是20260525-001"</div>
+    </div>
+    <div class="sample-item">
+      <div class="sample-label">预期输出</div>
+      <div class="sample-text">好的，我来帮您查询订单 20260525-001 的状态。经查询，您的订单当前状态为：已发货。预计送达时间为 2026年5月27日。如需进一步帮助，请随时联系。</div>
+    </div>
+    <div class="sample-item">
+      <div class="sample-label" style="color:#22c55e;">实际输出 (GPT-4) - 得分: 92/100</div>
+      <div class="sample-text">您好，我来帮您查询订单 20260525-001。经系统查询，该订单目前状态为"已发货"，预计将在2个工作日内送达（约5月27日）。如有其他问题，请随时告诉我。</div>
+    </div>
+    <div class="sample-item">
+      <div class="sample-label" style="color:#f59e0b;">实际输出 (Qwen Max) - 得分: 85/100</div>
+      <div class="sample-text">订单20260525-001状态：已发货，预计5月27日送达。还有其他需要吗？</div>
+    </div>
+  `;
+}
+function closeReportModal() { document.getElementById('reportModal').style.display = 'none'; }
+
+function reRunEval() {
+  if (currentReportTask) {
+    currentReportTask.status = 'running';
+    renderTable();
+    closeReportModal();
+    showToast('已开始重新评测', 'info');
+  }
+}
+function reRunEvalSingle(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.status = 'running'; renderTable(); showToast('已开始重新评测', 'info'); }
+}
+function deleteTask(id) {
+  if (!confirm('确定删除该评测任务？')) return;
+  tasks.splice(tasks.findIndex(t => t.id === id), 1);
+  renderTable();
+  showToast('任务已删除', 'info');
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+// Init
+renderTable();
+</script>
+</body>
+</html>

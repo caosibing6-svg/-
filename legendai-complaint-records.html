@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投诉建议记录 - LegendAI</title>
+<style>
+:root {
+  --primary: #4F6EF7; --primary-dark: #3D5BD6; --primary-light: #5B7BF9;
+  --accent: #00B8D9; --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5; --bg-card: #FFFFFF; --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF; --sidebar-border: #E8ECF1; --header-bg: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #5A6B85; --text-muted: #94A3B8;
+  --border: #E2E8F0; --card-radius: 12px; --sidebar-w: 240px; --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+  --tag-green-bg: #E6F9E8; --tag-green-tx: #2E7D32;
+  --tag-blue-bg: #E3F0FF; --tag-blue-tx: #1A5FA8;
+  --tag-yellow-bg: #FFF8E1; --tag-yellow-tx: #B85C00;
+  --tag-red-bg: #FFEBEE; --tag-red-tx: #C62828;
+  --tag-muted-bg: #F1F5F9; --tag-muted-tx: #64748B;
+  --danger: #EF4444; --success: #22C55E; --warning: #F59E0B;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; }
+.header { position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+.header .logo { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; color:var(--text-primary); }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-right .avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent2)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+.sidebar { position:fixed; top:var(--header-h); left:0; bottom:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); overflow-y:auto; padding:16px 12px; z-index:99; display:flex; flex-direction:column; }
+.sidebar .nav-group { margin-bottom:6px; }
+.sidebar .nav-group-title { font-size:11px; text-transform:uppercase; color:var(--text-muted); padding:8px 12px 6px; letter-spacing:0.5px; font-weight:600; }
+.sidebar .nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; cursor:pointer; color:var(--text-secondary); font-size:14px; transition:var(--transition); margin-bottom:2px; }
+.sidebar .nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+.sidebar .nav-item.active, .sidebar .nav-item.sub-active { background:var(--bg-hover); color:var(--primary); font-weight:600; }
+.sidebar .nav-item.sub-item { padding-left:32px; font-size:13px; }
+.sidebar-footer { border-top:1px solid var(--sidebar-border); padding:14px 12px; margin-top:auto; }
+.sidebar-footer .status-dot { width:8px; height:8px; border-radius:50%; background:var(--success); display:inline-block; margin-right:6px; }
+.sidebar-footer .status-text { font-size:12px; color:var(--text-muted); }
+.main { margin-left:var(--sidebar-w); padding-top:var(--header-h); min-height:100vh; }
+.main-content { padding:24px; }
+.breadcrumb { font-size:13px; color:var(--text-muted); margin-bottom:16px; }
+.breadcrumb span { color:var(--text-secondary); }
+.page-title { font-size:22px; font-weight:700; margin-bottom:24px; color:var(--text-primary); }
+.card { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); box-shadow:var(--glow); margin-bottom:20px; }
+.card-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.card-header h3 { font-size:15px; font-weight:600; }
+.card-body { padding:20px; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:8px 18px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); text-decoration:none; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; box-shadow:0 2px 8px rgba(79,110,247,0.3); }
+.btn-primary:hover { box-shadow:0 4px 14px rgba(79,110,247,0.45); transform:translateY(-1px); }
+.btn-secondary { background:var(--bg-card); color:var(--text-secondary); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--bg-hover); }
+.btn-ghost { background:transparent; color:var(--primary); padding:4px 10px; font-size:13px; border:none; cursor:pointer; border-radius:6px; }
+.btn-ghost:hover { background:var(--bg-hover); }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-danger:hover { opacity:0.9; }
+.tag { display:inline-flex; align-items:center; padding:3px 10px; border-radius:6px; font-size:12px; font-weight:500; }
+.tag-green { background:var(--tag-green-bg); color:var(--tag-green-tx); }
+.tag-blue { background:var(--tag-blue-bg); color:var(--tag-blue-tx); }
+.tag-yellow { background:var(--tag-yellow-bg); color:var(--tag-yellow-tx); }
+.tag-red { background:var(--tag-red-bg); color:var(--tag-red-tx); }
+.tag-muted { background:var(--tag-muted-bg); color:var(--tag-muted-tx); }
+.form-input, .form-select, .form-textarea { width:100%; padding:9px 14px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); transition:var(--transition); font-family:inherit; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-textarea { resize:vertical; min-height:80px; }
+.form-select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2394A3B8' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:32px; cursor:pointer; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:13px; font-weight:500; color:var(--text-secondary); margin-bottom:6px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+table { width:100%; border-collapse:collapse; }
+table th { text-align:left; padding:12px 16px; font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; border-bottom:2px solid var(--border); background:var(--bg-card); }
+table td { padding:12px 16px; font-size:13px; border-bottom:1px solid var(--border); }
+table tbody tr { transition:var(--transition); }
+table tbody tr:hover { background:var(--bg-hover); }
+.action-btns { display:flex; gap:6px; }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:200; display:flex; align-items:center; justify-content:center; }
+.modal-overlay.hidden { display:none; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); width:90%; max-width:640px; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.15); animation:modalIn 0.2s ease; }
+@keyframes modalIn { from { opacity:0; transform:scale(0.95) translateY(-10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+.modal-header { padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-header h3 { font-size:16px; font-weight:600; }
+.modal-close { background:none; border:none; cursor:pointer; padding:4px; border-radius:6px; }
+.modal-close:hover { background:var(--bg-hover); }
+.modal-body { padding:20px; }
+.modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+.toast { position:fixed; top:20px; right:20px; padding:12px 24px; border-radius:8px; color:#fff; font-size:13px; font-weight:500; z-index:300; transition:var(--transition); opacity:0; transform:translateY(-20px); pointer-events:none; }
+.toast.show { opacity:1; transform:translateY(0); }
+.toast.success { background:var(--success); }
+.toast.error { background:var(--danger); }
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+.stat-card { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); padding:20px; box-shadow:var(--glow); }
+.stat-card .stat-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; margin-bottom:12px; }
+.stat-card .stat-value { font-size:28px; font-weight:700; color:var(--text-primary); }
+.stat-card .stat-label { font-size:13px; color:var(--text-muted); margin-top:4px; }
+.filter-bar { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; align-items:flex-end; }
+.filter-bar .form-group { margin-bottom:0; flex:1; min-width:150px; }
+.search-box { position:relative; }
+.search-box input { padding-left:36px !important; }
+.search-box svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); }
+.pagination { display:flex; align-items:center; justify-content:center; gap:4px; margin-top:20px; }
+.pagination button { width:34px; height:34px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); font-size:13px; cursor:pointer; transition:var(--transition); color:var(--text-secondary); }
+.pagination button:hover:not(:disabled) { border-color:var(--primary); color:var(--primary); background:var(--bg-hover); }
+.pagination button.active { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; border-color:transparent; }
+.pagination button:disabled { opacity:0.4; cursor:not-allowed; }
+.timeline { position:relative; padding-left:24px; }
+.timeline::before { content:''; position:absolute; left:8px; top:0; bottom:0; width:2px; background:var(--border); }
+.timeline-item { position:relative; margin-bottom:20px; }
+.timeline-item:last-child { margin-bottom:0; }
+.timeline-dot { position:absolute; left:-20px; top:2px; width:10px; height:10px; border-radius:50%; border:2px solid var(--primary); background:var(--bg-card); }
+.timeline-item:first-child .timeline-dot { background:var(--primary); }
+.timeline-time { font-size:12px; color:var(--text-muted); margin-bottom:4px; }
+.timeline-content { font-size:13px; color:var(--text-primary); background:var(--bg-dark); padding:10px 14px; border-radius:8px; }
+.reply-section { margin-top:20px; border-top:1px solid var(--border); padding-top:16px; }
+.reply-section h4 { font-size:14px; font-weight:600; margin-bottom:12px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#hlg1)" opacity="0.9"/><path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#hlg2)" opacity="0.7"/><circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/><defs><linearGradient id="hlg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient><linearGradient id="hlg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient></defs></svg>
+    <span>LegendAI</span>
+  </div>
+  <div class="header-right">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M15 6.67c-.43-2.46-2.58-4.34-5.17-4.34A5.34 5.34 0 004.5 7.67c0 1.08.65 2.07 1.67 2.5v.5a3.33 3.33 0 00-2.5 3.17V15a.83.83 0 101.66 0v-1.16c0-.92.75-1.67 1.67-1.67h4.17c.92 0 1.67.75 1.67 1.67V15a.83.83 0 101.66 0v-1.16c0-1.42-.95-2.63-2.25-3.09v-.53c.7-.4 1.21-1.08 1.38-1.88h.2a.83.83 0 100-1.67H15zM6.17 7.67a3.67 3.67 0 017.33 0v.83H6.17v-.83z" fill="#94A3B8"/></svg>
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><ellipse cx="10" cy="14.5" rx="7.5" ry="3.5" fill="#E2E8F0"/><circle cx="10" cy="7" r="4" fill="#94A3B8"/></svg>
+    <div class="avatar">王</div>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-group">
+    <div class="nav-group-title">控制台</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>工作台</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">数据管理</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h10"/></svg>用户列表</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="6" y1="12" x2="12" y2="12"/></svg>内容管理</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">场景广场</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2.5"/></svg>拍照识图</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="10" cy="10" r="2"/></svg>活动配置</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><path d="M4 4h12v4H4zM4 10h12v4H4zM4 16h12v-2H4z"/></svg>投票配置</div>
+    <div class="nav-item active"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h10"/></svg>投诉建议管理</div>
+    <div class="nav-item sub-item sub-active">投诉建议记录</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">系统设置</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5.05 5.05l1.41 1.41M13.54 13.54l1.41 1.41M5.05 14.95l1.41-1.41M13.54 6.46l1.41-1.41"/></svg>系统配置</div>
+  </div>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span><span class="status-text">系统运行正常</span></div>
+    <div class="status-text" style="margin-top:4px;">v2.4.1</div>
+  </div>
+</aside>
+
+<main class="main">
+<div class="main-content">
+  <div class="breadcrumb">LegendAI &gt; <span>场景广场</span> &gt; <span>投诉建议记录</span></div>
+  <div class="page-title">投诉建议记录</div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(79,110,247,0.1);">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="3" width="16" height="14" rx="2" stroke="#4F6EF7" stroke-width="1.5"/><line x1="6" y1="8" x2="14" y2="8" stroke="#4F6EF7" stroke-width="1.5"/><line x1="6" y1="12" x2="10" y2="12" stroke="#4F6EF7" stroke-width="1.5"/></svg>
+      </div>
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-label">总记录数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(245,158,11,0.1);">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#F59E0B" stroke-width="1.5"/><path d="M10 6v5M10 14h.01" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </div>
+      <div class="stat-value" id="statPending" style="color:#F59E0B;">0</div>
+      <div class="stat-label">待处理</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(34,197,94,0.1);">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 10l3 3 7-7" stroke="#22C55E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="stat-value" id="statToday" style="color:#22C55E;">0</div>
+      <div class="stat-label">今日新增</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(0,184,217,0.1);">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#00B8D9" stroke-width="1.5"/><path d="M10 6v4l2.5 2.5" stroke="#00B8D9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="stat-value" id="statAvg" style="color:#00B8D9;">0h</div>
+      <div class="stat-label">平均处理时长</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-body" style="padding:16px 20px;">
+      <div class="filter-bar">
+        <div class="form-group search-box" style="flex:2;min-width:200px;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#94A3B8" stroke-width="1.5"/><path d="M11 11l3.5 3.5" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input type="text" class="form-input" placeholder="搜索标题或内容..." oninput="applyFilters()" id="filterKeyword">
+        </div>
+        <div class="form-group">
+          <select class="form-select" onchange="applyFilters()" id="filterType">
+            <option value="">全部类型</option>
+            <option value="投诉">投诉</option>
+            <option value="建议">建议</option>
+            <option value="咨询">咨询</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <select class="form-select" onchange="applyFilters()" id="filterStatus">
+            <option value="">全部状态</option>
+            <option value="待处理">待处理</option>
+            <option value="处理中">处理中</option>
+            <option value="已处理">已处理</option>
+            <option value="已关闭">已关闭</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <input type="date" class="form-input" onchange="applyFilters()" id="filterDateFrom" placeholder="开始日期">
+        </div>
+        <div class="form-group">
+          <input type="date" class="form-input" onchange="applyFilters()" id="filterDateTo" placeholder="结束日期">
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="resetFilters()">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div class="card-header">
+      <h3>记录列表</h3>
+      <button class="btn btn-primary" onclick="openAddModal()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+        新增记录
+      </button>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>类型</th><th>标题</th><th>提交人</th><th>状态</th><th>优先级</th><th>提交时间</th><th>操作</th></tr>
+        </thead>
+        <tbody id="recordTable"></tbody>
+      </table>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+</div>
+</main>
+
+<!-- Add Record Modal -->
+<div class="modal-overlay hidden" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>新增记录</h3>
+      <button class="modal-close" onclick="closeAddModal()">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>类型 *</label>
+          <select class="form-select" id="addType">
+            <option value="投诉">投诉</option>
+            <option value="建议">建议</option>
+            <option value="咨询">咨询</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>优先级 *</label>
+          <select class="form-select" id="addPriority">
+            <option value="高">高</option>
+            <option value="中">中</option>
+            <option value="低">低</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>标题 *</label>
+        <input type="text" class="form-input" id="addTitle" placeholder="请输入标题">
+      </div>
+      <div class="form-group">
+        <label>提交人 *</label>
+        <input type="text" class="form-input" id="addSubmitter" placeholder="请输入提交人">
+      </div>
+      <div class="form-group">
+        <label>内容描述</label>
+        <textarea class="form-textarea" id="addContent" placeholder="请输入详细内容" style="min-height:120px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAddModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveRecord()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay hidden" id="detailModal">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header">
+      <h3 id="detailTitle">记录详情</h3>
+      <button class="modal-close" onclick="closeDetailModal()">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <span id="detailTypeTag" class="tag"></span>
+        <span id="detailStatusTag" class="tag"></span>
+        <span id="detailPriorityTag" class="tag"></span>
+      </div>
+      <div style="margin-bottom:8px;font-size:13px;color:var(--text-muted);">
+        提交人: <span id="detailSubmitter" style="color:var(--text-primary);">-</span>
+        &nbsp;|&nbsp; 时间: <span id="detailTime" style="color:var(--text-primary);">-</span>
+      </div>
+      <div style="background:var(--bg-dark);padding:16px;border-radius:8px;margin-bottom:20px;font-size:14px;line-height:1.6;" id="detailContent">-</div>
+
+      <h4 style="font-size:14px;font-weight:600;margin-bottom:12px;">处理历史</h4>
+      <div class="timeline" id="detailTimeline"></div>
+
+      <div class="reply-section">
+        <h4>回复</h4>
+        <textarea class="form-textarea" id="replyInput" placeholder="请输入回复内容..." style="min-height:80px;"></textarea>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn btn-secondary" onclick="processRecord('处理中')">标记处理中</button>
+          <button class="btn btn-primary" onclick="submitReply()">提交回复</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeDetailModal()">关闭</button>
+      <button class="btn btn-danger" onclick="processRecord('已关闭')">关闭记录</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+function generateTimeline(record) {
+  const base = [
+    {time: record.time, content: `${record.submitter} 提交了${record.type}`},
+  ];
+  if(record.status === '处理中') {
+    base.push({time: shiftTime(record.time, 2), content: '客服 张伟 已受理，正在处理中'});
+  } else if(record.status === '已处理') {
+    base.push({time: shiftTime(record.time, 1), content: '客服 张伟 已受理'});
+    base.push({time: shiftTime(record.time, 4), content: '处理完成：已修复相关问题，感谢反馈'});
+  } else if(record.status === '已关闭') {
+    base.push({time: shiftTime(record.time, 1), content: '客服 李丽 已受理'});
+    base.push({time: shiftTime(record.time, 5), content: '已处理并关闭'});
+  }
+  return base;
+}
+
+function shiftTime(timeStr, hours) {
+  const d = new Date(timeStr);
+  d.setHours(d.getHours() + hours);
+  return d.toLocaleString('zh-CN', {hour12: false});
+}
+
+let records = [
+  {id:1001,type:'投诉',title:'登录页面无法正常加载',submitter:'张三',status:'待处理',priority:'高',time:'2026-05-25 14:22:10',content:'使用Chrome浏览器访问登录页面时，页面一直处于加载状态，无法正常显示登录表单。已尝试清除缓存和更换网络，问题依旧存在。'},
+  {id:1002,type:'建议',title:'增加批量导入功能',submitter:'李四',status:'处理中',priority:'中',time:'2026-05-25 10:15:33',content:'目前数据录入只能逐条添加，强烈建议增加Excel批量导入功能，能够一次性导入大量数据，提高工作效率。'},
+  {id:1003,type:'投诉',title:'系统响应速度太慢',submitter:'王五',status:'已处理',priority:'高',time:'2026-05-24 16:48:02',content:'最近一周系统响应速度明显变慢，尤其是数据查询功能，经常需要等待10秒以上才能看到结果，严重影响工作。'},
+  {id:1004,type:'咨询',title:'数据导出格式问题',submitter:'赵六',status:'已处理',priority:'低',time:'2026-05-24 11:30:45',content:'请问数据导出功能是否支持导出为CSV格式？目前只看到Excel和PDF选项，CSV格式对于后续数据处理更方便。'},
+  {id:1005,type:'建议',title:'优化移动端适配',submitter:'孙七',status:'待处理',priority:'中',time:'2026-05-24 09:12:18',content:'在手机上使用系统时，部分页面布局错乱，按钮和表格显示不完整。建议优化移动端响应式布局。'},
+  {id:1006,type:'投诉',title:'权限配置异常',submitter:'周八',status:'处理中',priority:'高',time:'2026-05-23 15:55:30',content:'部门管理员无法正常分配子用户权限，提示"操作无权限"但实际上该账号确实应该有管理权限。这是一个阻塞工作的问题。'},
+  {id:1007,type:'建议',title:'增加夜间模式',submitter:'吴九',status:'待处理',priority:'低',time:'2026-05-23 13:20:11',content:'长时间使用系统后眼睛疲劳，建议增加深色/夜间模式主题，可以参考其他主流应用的设计。'},
+  {id:1008,type:'咨询',title:'API接口文档在哪里',submitter:'郑十',status:'已处理',priority:'中',time:'2026-05-22 17:05:44',content:'开发团队需要对接系统API，请问完整的API接口文档在哪里可以找到？是否有测试环境可以使用？'},
+  {id:1009,type:'投诉',title:'数据统计报表不准确',submitter:'刘一',status:'已关闭',priority:'高',time:'2026-05-22 10:33:27',content:'本月营收统计报表数据与实际财务数据对不上，差额约15万元。已核实数据来源，确认是统计口径的问题。'},
+  {id:1010,type:'建议',title:'增加快捷键操作',submitter:'陈二',status:'待处理',priority:'低',time:'2026-05-21 16:42:09',content:'日常工作中经常需要重复操作，建议增加常用功能的键盘快捷键，如Ctrl+S保存、Ctrl+F搜索等。'},
+];
+
+const pageSize = 5;
+let currentPage = 1;
+let filteredRecords = [...records];
+
+function getTypeTag(t) { const m={'投诉':'tag-red','建议':'tag-blue','咨询':'tag-yellow'}; return `<span class="tag ${m[t]||'tag-blue'}">${t}</span>`; }
+function getStatusTag(s) { const m={'待处理':'tag-yellow','处理中':'tag-blue','已处理':'tag-green','已关闭':'tag-muted'}; return `<span class="tag ${m[s]||'tag-muted'}">${s}</span>`; }
+function getPriorityTag(p) { const m={'高':'tag-red','中':'tag-yellow','低':'tag-blue'}; return `<span class="tag ${m[p]||'tag-blue'}">${p}</span>`; }
+
+function applyFilters() {
+  const kw = (document.getElementById('filterKeyword').value || '').toLowerCase();
+  const type = document.getElementById('filterType').value;
+  const status = document.getElementById('filterStatus').value;
+  const dateFrom = document.getElementById('filterDateFrom').value;
+  const dateTo = document.getElementById('filterDateTo').value;
+
+  filteredRecords = records.filter(r => {
+    if(kw && !r.title.toLowerCase().includes(kw) && !r.content.toLowerCase().includes(kw)) return false;
+    if(type && r.type !== type) return false;
+    if(status && r.status !== status) return false;
+    if(dateFrom && r.time < dateFrom + ' 00:00:00') return false;
+    if(dateTo && r.time > dateTo + ' 23:59:59') return false;
+    return true;
+  });
+  currentPage = 1;
+  renderAll();
+}
+
+function resetFilters() {
+  document.getElementById('filterKeyword').value = '';
+  document.getElementById('filterType').value = '';
+  document.getElementById('filterStatus').value = '';
+  document.getElementById('filterDateFrom').value = '';
+  document.getElementById('filterDateTo').value = '';
+  filteredRecords = [...records];
+  currentPage = 1;
+  renderAll();
+}
+
+function renderAll() {
+  renderStats();
+  renderTable();
+  renderPagination();
+}
+
+function renderStats() {
+  document.getElementById('statTotal').textContent = records.length;
+  document.getElementById('statPending').textContent = records.filter(r => r.status === '待处理').length;
+  const today = '2026-05-25';
+  document.getElementById('statToday').textContent = records.filter(r => r.time.startsWith(today)).length;
+  document.getElementById('statAvg').textContent = '3.5h';
+}
+
+function renderTable() {
+  const start = (currentPage - 1) * pageSize;
+  const page = filteredRecords.slice(start, start + pageSize);
+  document.getElementById('recordTable').innerHTML = page.map(r => `
+    <tr>
+      <td><span style="color:var(--text-muted);font-size:12px;">#${r.id}</span></td>
+      <td>${getTypeTag(r.type)}</td>
+      <td style="font-weight:500;">${r.title}</td>
+      <td>${r.submitter}</td>
+      <td>${getStatusTag(r.status)}</td>
+      <td>${getPriorityTag(r.priority)}</td>
+      <td style="font-size:12px;">${r.time}</td>
+      <td>
+        <div class="action-btns">
+          <button class="btn btn-ghost" onclick="viewDetail(${r.id})">查看详情</button>
+          <button class="btn btn-ghost" onclick="processFromList(${r.id})">处理</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(filteredRecords.length / pageSize) || 1;
+  const container = document.getElementById('pagination');
+  let html = `<button ${currentPage===1?'disabled':''} onclick="goToPage(${currentPage-1})">&lt;</button>`;
+  for(let i=1; i<=totalPages; i++) {
+    html += `<button class="${i===currentPage?'active':''}" onclick="goToPage(${i})">${i}</button>`;
+  }
+  html += `<button ${currentPage===totalPages?'disabled':''} onclick="goToPage(${currentPage+1})">&gt;</button>`;
+  container.innerHTML = html;
+}
+
+function goToPage(p) {
+  const totalPages = Math.ceil(filteredRecords.length / pageSize) || 1;
+  if(p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderTable();
+  renderPagination();
+}
+
+function openAddModal() {
+  document.getElementById('addTitle').value = '';
+  document.getElementById('addSubmitter').value = '';
+  document.getElementById('addContent').value = '';
+  document.getElementById('addType').value = '投诉';
+  document.getElementById('addPriority').value = '中';
+  document.getElementById('addModal').classList.remove('hidden');
+}
+
+function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
+
+function saveRecord() {
+  const title = document.getElementById('addTitle').value.trim();
+  const submitter = document.getElementById('addSubmitter').value.trim();
+  const content = document.getElementById('addContent').value.trim();
+  const type = document.getElementById('addType').value;
+  const priority = document.getElementById('addPriority').value;
+  if(!title || !submitter) { showToast('请填写标题和提交人', 'error'); return; }
+
+  const newId = Math.max(...records.map(r=>r.id), 1000) + 1;
+  records.unshift({
+    id: newId, type, title, submitter, status: '待处理', priority,
+    time: new Date().toLocaleString('zh-CN', {hour12: false}), content
+  });
+  filteredRecords = [...records];
+  if(!document.getElementById('filterType').value && !document.getElementById('filterStatus').value) {
+    filteredRecords = [...records];
+  } else {
+    applyFilters();
+  }
+  currentPage = 1;
+  closeAddModal();
+  renderAll();
+  showToast('记录创建成功', 'success');
+}
+
+let currentDetailId = null;
+
+function viewDetail(id) {
+  const r = records.find(x => x.id === id);
+  if(!r) return;
+  currentDetailId = id;
+  document.getElementById('detailTitle').textContent = r.title;
+  document.getElementById('detailTypeTag').className = 'tag ' + ({'投诉':'tag-red','建议':'tag-blue','咨询':'tag-yellow'}[r.type]||'tag-blue');
+  document.getElementById('detailTypeTag').textContent = r.type;
+  document.getElementById('detailStatusTag').className = 'tag ' + ({'待处理':'tag-yellow','处理中':'tag-blue','已处理':'tag-green','已关闭':'tag-muted'}[r.status]||'tag-muted');
+  document.getElementById('detailStatusTag').textContent = r.status;
+  document.getElementById('detailPriorityTag').className = 'tag ' + ({'高':'tag-red','中':'tag-yellow','低':'tag-blue'}[r.priority]||'tag-blue');
+  document.getElementById('detailPriorityTag').textContent = r.priority;
+  document.getElementById('detailSubmitter').textContent = r.submitter;
+  document.getElementById('detailTime').textContent = r.time;
+  document.getElementById('detailContent').textContent = r.content;
+
+  const timeline = generateTimeline(r);
+  document.getElementById('detailTimeline').innerHTML = timeline.map(t => `
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="timeline-time">${t.time}</div>
+      <div class="timeline-content">${t.content}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('replyInput').value = '';
+  document.getElementById('detailModal').classList.remove('hidden');
+}
+
+function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); currentDetailId = null; }
+
+function processFromList(id) {
+  viewDetail(id);
+}
+
+function processRecord(status) {
+  if(!currentDetailId) return;
+  const r = records.find(x => x.id === currentDetailId);
+  if(r) r.status = status;
+  applyFilters();
+  document.getElementById('detailStatusTag').className = 'tag ' + ({'待处理':'tag-yellow','处理中':'tag-blue','已处理':'tag-green','已关闭':'tag-muted'}[status]||'tag-muted');
+  document.getElementById('detailStatusTag').textContent = status;
+  const timeline = generateTimeline(r);
+  document.getElementById('detailTimeline').innerHTML = timeline.map(t => `
+    <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">${t.time}</div><div class="timeline-content">${t.content}</div></div>
+  `).join('');
+  showToast(`记录状态已更新为: ${status}`, 'success');
+}
+
+function submitReply() {
+  const reply = document.getElementById('replyInput').value.trim();
+  if(!reply || !currentDetailId) { showToast('请输入回复内容', 'error'); return; }
+  const r = records.find(x => x.id === currentDetailId);
+  if(r && r.status === '待处理') r.status = '处理中';
+  document.getElementById('replyInput').value = '';
+  if(r) {
+    document.getElementById('detailStatusTag').className = 'tag tag-blue';
+    document.getElementById('detailStatusTag').textContent = r.status;
+    const timeline = generateTimeline(r);
+    document.getElementById('detailTimeline').innerHTML = timeline.map(t => `
+      <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">${t.time}</div><div class="timeline-content">${t.content}</div></div>
+    `).join('');
+  }
+  applyFilters();
+  showToast('回复已提交', 'success');
+}
+
+function showToast(msg, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast ' + (type||'success') + ' show';
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
+
+renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegendAI - 管理控制台</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+html, body {
+  width:100%; height:100%;
+  font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;
+  background:var(--bg-dark); color:var(--text-primary);
+  overflow:hidden; font-size:14px;
+}
+
+/* ===== LAYOUT ===== */
+.app-layout { display:flex; height:100vh; flex-direction:column }
+
+/* Header */
+.header {
+  height:var(--header-h); background:var(--header-bg);
+  border-bottom:1px solid var(--border); display:flex; align-items:center;
+  padding:0 20px; z-index:50; position:relative; flex-shrink:0;
+}
+.header-left { display:flex; align-items:center; gap:12px }
+.header-logo { display:flex; align-items:center; gap:10px }
+.header-brand { font-size:16px; font-weight:700; color:var(--text-primary); letter-spacing:.3px }
+.header-brand span { color:var(--text-muted); font-weight:400; margin-left:4px; font-size:13px }
+.breadcrumb {
+  margin-left:24px; font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:6px;
+}
+.breadcrumb strong { color:var(--text-secondary) }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:18px }
+.icon-btn {
+  width:36px; height:36px; border-radius:8px; border:none; background:transparent;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--text-secondary);
+  transition:var(--transition); position:relative;
+}
+.icon-btn:hover { background:var(--bg-hover); color:var(--primary) }
+.icon-btn .badge-dot {
+  position:absolute;top:7px;right:8px;width:8px;height:8px;background:#EF4444;border-radius:50%;
+  border:1.5px solid #fff;
+}
+.user-avatar {
+  width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--primary),var(--accent2));color:#fff;font-size:13px;font-weight:600;
+  cursor:pointer;box-shadow:0 2px 8px rgba(79,110,247,.25);
+}
+.user-area { display:flex;align-items:center;gap:8px;cursor:pointer }
+.user-arrow { color:var(--text-muted); font-size:11px }
+
+/* Body */
+.body-wrap { display:flex; flex:1; overflow:hidden }
+
+/* Sidebar */
+.sidebar {
+  width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border);
+  overflow-y:auto; overflow-x:hidden; flex-shrink:0; padding-bottom:60px;
+}
+.sidebar::-webkit-scrollbar{width:4px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(0,0,0,.08);border-radius:4px}
+
+.nav-group { padding:0 }
+.nav-group-title {
+  padding:14px 18px 8px; font-size:11px; font-weight:600; color:var(--text-muted);
+  text-transform:uppercase; letter-spacing:.8px; user-select:none;
+}
+.nav-item {
+  display:flex; align-items:center; padding:9px 18px; cursor:pointer; transition:var(--transition);
+  font-size:13.5px; color:var(--text-secondary); user-select:none; gap:10px;
+  border-left:3px solid transparent; position:relative;
+}
+.nav-item:hover { background:var(--bg-hover); color:var(--primary) }
+.nav-item.active { background:rgba(79,110,247,.07); color:var(--primary); border-left-color:var(--primary); font-weight:500 }
+.nav-item svg { width:17px; height:17px; flex-shrink:0; opacity:.75 }
+.nav-item:hover svg, .nav-item.active svg { opacity:1 }
+.nav-item .nav-arrow {
+  margin-left:auto; width:14px; height:14px; transition:transform .22s ease; opacity:.45;
+}
+.nav-item.open .nav-arrow { transform:rotate(90deg); opacity:.8 }
+
+.sub-nav { overflow:hidden; max-height:0; transition:max-height .28s ease; padding-left:26px }
+.sub-nav.show { max-height:400px }
+.sub-nav .nav-item { padding:7px 18px 7px 14px; font-size:13px }
+
+.sidebar-footer {
+  position:absolute; bottom:0;left:0;right:0;padding:14px 18px;border-top:1px solid var(--sidebar-border);
+  background:var(--sidebar-bg);font-size:11.5px;color:var(--text-muted);
+}
+.status-line { display:flex;align-items:center;gap:6px;margin-bottom:4px }
+.status-dot { width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 6px rgba(34,197,94,.4) }
+.ver-line { color:var(--text-muted) }
+
+/* Main content */
+.main-content { flex:1; overflow-y:auto; padding:24px 28px; scroll-behavior:smooth }
+.main-content::-webkit-scrollbar{width:6px}
+.main-content::-webkit-scrollbar-thumb{background:rgba(0,0,0,.10);border-radius:4px}
+
+/* Welcome bar */
+.welcome-bar {
+  display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;
+}
+.welcome-text h1 { font-size:20px; font-weight:700; color:var(--text-primary); margin-bottom:3px }
+.welcome-text p { font-size:13px; color:var(--text-muted) }
+.quick-actions { display:flex; gap:10px }
+.btn-quick {
+  padding:8px 18px; border-radius:8px; border:1.5px solid var(--border); background:var(--bg-card);
+  font-size:13px; color:var(--text-secondary); cursor:pointer; font-family:inherit;
+  display:flex; align-items:center; gap:6px; transition:var(--transition); font-weight:500;
+}
+.btn-quick:hover { border-color:var(--primary); color:var(--primary); background:rgba(79,110,247,.03) }
+.btn-quick svg { width:15px; height:15px }
+
+/* Stat cards row */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-bottom:22px }
+.stat-card {
+  background:var(--bg-card); border-radius:var(--card-radius); padding:22px 20px;
+  box-shadow:var(--glow); display:flex; flex-direction:column; gap:12px;
+  transition:var(--transition); position:relative; overflow:hidden;
+}
+.stat-card:hover { transform:translateY(-2px); box-shadow:0 4px 16px rgba(0,0,0,.07) }
+.stat-card-top { display:flex; align-items:center; justify-content:space-between }
+.stat-icon {
+  width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+  color:#fff; flex-shrink:0;
+}
+.stat-icon svg { width:22px; height:22px }
+.trend-badge { font-size:12px; font-weight:600; display:flex; align-items:center; gap:3px }
+.trend-up { color:#16A34A }
+.trend-down { color:#DC2626 }
+.stat-value { font-size:28px; font-weight:800; color:var(--text-primary); letter-spacing:-.5px; line-height:1 }
+.stat-label { font-size:13px; color:var(--text-muted) }
+.mini-chart { position:absolute; right:14px; bottom:10px; width:90px; height:32px; opacity:.55 }
+
+/* Chart cards row */
+.chart-row { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:22px }
+.chart-card {
+  background:var(--bg-card); border-radius:var(--card-radius); padding:22px; box-shadow:var(--glow);
+}
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px }
+.card-header h3 { font-size:15px; font-weight:650; color:var(--text-primary) }
+.card-header .more { font-size:12px; color:var(--primary); cursor:pointer; text-decoration:none }
+.svg-chart { width:100%; overflow:visible }
+.tooltip-el {
+  position:absolute; background:rgba(26,32,44,.88); color:#fff; padding:5px 10px;
+  border-radius:6px; font-size:11.5px; pointer-events:none; opacity:0; transition:opacity .15s;
+  white-space:nowrap; z-index:10;
+}
+
+/* Bottom row (activity + status) */
+.bottom-row { display:grid; grid-template-columns:1.3fr 1fr; gap:18px; margin-bottom:22px }
+.list-card {
+  background:var(--bg-card); border-radius:var(--card-radius); padding:22px; box-shadow:var(--glow);
+}
+.list-row {
+  display:flex; align-items:center; padding:12px 0; border-bottom:1px solid var(--border);
+  transition:var(--transition);
+}
+.list-row:last-child { border-bottom:none }
+.list-row:hover { background:var(--bg-hover); margin:0 -12px; padding:12px; border-radius:8px }
+.list-rank {
+  width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; flex-shrink:0; margin-right:12px;
+}
+.rank-1 { background:linear-gradient(135deg,#FEF3C7,#FCD34D); color:#92400E }
+.rank-2 { background:linear-gradient(135deg,#E0E7FF,#A5B4FC); color:#3730A3 }
+.rank-3 { background:linear-gradient(135deg,#D1FAE5,#6EE7B7); color:#065F46 }
+.list-info { flex:1 }
+.list-name { font-size:13.5px; font-weight:550; color:var(--text-primary); margin-bottom:2px }
+.list-meta { font-size:12px; color:var(--text-muted) }
+.list-stat { text-align:right; margin-right:14px }
+.list-count { font-size:14px; font-weight:700; color:var(--text-primary) }
+.list-sub { font-size:11.5px; color:var(--text-muted) }
+.status-tag {
+  padding:3px 10px; border-radius:12px; font-size:11.5px; font-weight:550;
+}
+.tag-running { background:#D1FAE5; color:#059669 }
+.tag-maintain { background:#FEF3C7; color:#D97706 }
+
+/* Service status */
+.service-item { margin-bottom:18px }
+.service-item:last-child { margin-bottom:0 }
+.service-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px }
+.service-name { font-size:13.5px; font-weight:550; color:var(--text-primary); display:flex; align-items:center; gap:8px }
+.s-indicator { width:8px; height:8px; border-radius:50% }
+.si-online { background:#22C55E; box-shadow:0 0 6px rgba(34,197,94,.4) }
+.si-warning { background:#F59E0B; box-shadow:0 0 6px rgba(245,158,11,.35) }
+.service-val { font-size:13px; color:var(--text-secondary); font-weight:550 }
+.progress-track { height:6px; background:#EDF2F7; border-radius:3px; overflow:hidden }
+.progress-fill { height:100%; border-radius:3px; transition:width .8s ease }
+.pf-green { background:linear-gradient(90deg,#22C55E,#16A34A) }
+.pf-blue { background:linear-gradient(90deg,var(--primary),var(--primary-light)) }
+.pf-yellow { background:linear-gradient(90deg,#F59E0B,#EAB308) }
+
+/* Quick entry grid */
+.quick-entry { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; margin-bottom:40px }
+.qe-card {
+  background:var(--bg-card); border-radius:var(--card-radius); padding:20px 16px; text-align:center;
+  box-shadow:var(--glow); cursor:pointer; transition:var(--transition);
+}
+.qe-card:hover { transform:translateY(-3px); box-shadow:0 6px 20px rgba(0,0,0,.08) }
+.qe-icon {
+  width:48px; height:48px; border-radius:12px; margin:0 auto 12px; display:flex;
+  align-items:center; justify-content:center; color:#fff;
+}
+.qe-icon svg { width:24px; height:24px }
+.qe-title { font-size:13.5px; font-weight:600; color:var(--text-primary); margin-bottom:4px }
+.qe-desc { font-size:11.5px; color:var(--text-muted); line-height:1.4 }
+
+/* Toast notification */
+.toast-container { position:fixed; top:70px; right:24px; z-index:999; display:flex; flex-direction:column; gap:8px }
+.toast {
+  padding:12px 20px; border-radius:10px; background:#1A202C; color:#fff; font-size:13px;
+  box-shadow:0 6px 24px rgba(0,0,0,.15); animation:toastIn .3s ease; display:flex; align-items:center; gap:8px;
+}
+.toast-out { animation:toastOut .25s ease forwards }
+@keyframes toastIn { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:translateX(0)} }
+@keyframes toastOut { to{opacity:0;transform:translateX(30px)} }
+
+@media(max-width:1200px){
+  .stats-row { grid-template-columns: repeat(2,1fr) }
+  .quick-entry { grid-template-columns: repeat(3,1fr) }
+}
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+
+<!-- ============ HEADER ============ -->
+<header class="header">
+  <div class="header-left">
+    <div class="header-logo">
+      <svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/><path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/><circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/><defs><linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient><linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient></defs></svg>
+      <span class="header-brand">LegendAI<span>管理控制台</span></span>
+    </div>
+    <div class="breadcrumb">LegendAI <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg> <strong>首页</strong></div>
+  </div>
+  <div class="header-right">
+    <button class="icon-btn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span class="badge-dot"></span>
+    </button>
+    <button class="icon-btn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    </button>
+    <div class="user-area">
+      <div class="user-avatar">管</div>
+      <svg class="user-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+  </div>
+</header>
+
+<!-- ============ BODY ============ -->
+<div class="body-wrap">
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+
+<!-- Group 1 -->
+<div class="nav-group">
+  <div class="nav-group-title">智能体知识库管理</div>
+  <div class="nav-item" data-toggle="g1-doc" onclick="toggleNav(this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+    文档处理
+    <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </div>
+  <div class="sub-nav" id="sub-g1-doc">
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 常见问题</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> 问答管理</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg> 本地文档上传</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10"/></svg> 网页链接上传</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> 图片/视频素材库</div>
+  </div>
+
+  <div class="nav-item" data-toggle="g1-status" onclick="toggleNav(this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+    知识库状态管理
+    <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </div>
+  <div class="sub-nav" id="sub-g1-status">
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg> 版本记录/上传记录</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> 版本对话测试体验</div>
+  </div>
+</div>
+
+<!-- Group 2 -->
+<div class="nav-group">
+  <div class="nav-group-title">智能体配置中心</div>
+  <div class="nav-item" data-toggle="g2-app" onclick="toggleNav(this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51.1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    应用配置
+    <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </div>
+  <div class="sub-nav" id="sub-g2-app">
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> 基模配置</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> ASR配置</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg> TTS配置</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></svg> 流程编排</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Prompt设计</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg> AI效果评测</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Skills/插件广场</div>
+  </div>
+</div>
+
+<!-- Group 3 -->
+<div class="nav-group">
+  <div class="nav-group-title">场景广场</div>
+  <div class="nav-item" onclick="toast('打开拍照识图')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    拍照识图
+  </div>
+  <div class="nav-item" data-toggle="g3-act" onclick="toggleNav(this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    活动配置
+    <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </div>
+  <div class="sub-nav" id="sub-g3-act">
+    <div class="nav-item">活动配置</div>
+    <div class="nav-item">投票配置</div>
+  </div>
+  <div class="nav-item" data-toggle="g3-comp" onclick="toggleNav(this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    投诉建议管理
+    <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </div>
+  <div class="sub-nav" id="sub-g3-comp">
+    <div class="nav-item">投诉建议记录</div>
+    <div class="nav-item">投诉建议处理状态</div>
+  </div>
+  <div class="nav-item" data-toggle="g3-guide" onclick="toggleNav(this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+    智能导览
+    <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </div>
+  <div class="sub-nav" id="sub-g3-guide">
+    <div class="nav-item">地图配置</div>
+    <div class="nav-item">讲解点位配置</div>
+    <div class="nav-item">附近点位配置</div>
+  </div>
+</div>
+
+<!-- Group 4 -->
+<div class="nav-group">
+  <div class="nav-group-title">智能体数据运营</div>
+  <div class="nav-item" data-toggle="g4-call" onclick="toggleNav(this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    AI调用统计
+    <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </div>
+  <div class="sub-nav" id="sub-g4-call">
+    <div class="nav-item">TTS/ASR消耗统计</div>
+    <div class="nav-item">Token消耗统计</div>
+    <div class="nav-item">智能体调度消耗</div>
+    <div class="nav-item">回复类型统计</div>
+  </div>
+  <div class="nav-item" data-toggle="g4-user" onclick="toggleNav(this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+    用户统计
+    <svg class="nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+  </div>
+  <div class="sub-nav" id="sub-g4-user">
+    <div class="nav-item">小程序使用人数/次数</div>
+    <div class="nav-item">高频问题汇总与统计</div>
+  </div>
+</div>
+
+<!-- Group 5 -->
+<div class="nav-group">
+  <div class="nav-group-title">平台管理</div>
+  <div class="nav-item" onclick="toast('账号创建')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg> 账号创建</div>
+  <div class="nav-item" onclick="toast('角色创建')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> 角色创建</div>
+  <div class="nav-item" onclick="toast('日志管理')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> 日志管理</div>
+</div>
+
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main-content">
+
+<!-- Welcome bar -->
+<div class="welcome-bar">
+  <div class="welcome-text">
+    <h1>欢迎回来，管理员</h1>
+    <p id="dateDisplay"></p>
+  </div>
+  <div class="quick-actions">
+    <button class="btn-quick" onclick="toast('新建智能体')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 新建智能体
+    </button>
+    <button class="btn-quick" onclick="toast('上传文档')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> 上传文档
+    </button>
+    <button class="btn-quick" onclick="toast('查看报告')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> 查看报告
+    </button>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-row" id="statsRow">
+  <!-- Card 1 -->
+  <div class="stat-card">
+    <div class="stat-card-top">
+      <div class="stat-icon" style="background:linear-gradient(135deg,#4F6EF7,#5B7BF9)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <span class="trend-badge trend-up"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>12.5%</span>
+    </div>
+    <div class="stat-value" data-target="24683" data-suffix="次">0</div>
+    <div class="stat-label">今日调用总量</div>
+    <svg class="mini-chart" viewBox="0 0 90 32" preserveAspectRatio="none"><polyline fill="none" stroke="#4F6EF7" stroke-width="2" points="0,26 14,20 28,24 42,14 56,18 70,8 84,12 90,6"/></svg>
+  </div>
+  <!-- Card 2 -->
+  <div class="stat-card">
+    <div class="stat-card-top">
+      <div class="stat-icon" style="background:linear-gradient(135deg,#00B8D9,#22D3EE)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 2a10 10 0 1010 10H12V2z"/><path d="M12 2a10 10 0 0110 10"/></svg>
+      </div>
+      <span class="trend-badge trend-up"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>3.2%</span>
+    </div>
+    <div class="stat-value" data-target="128" data-suffix="个">0</div>
+    <div class="stat-label">活跃智能体</div>
+    <svg class="mini-chart" viewBox="0 0 90 32" preserveAspectRatio="none"><polyline fill="none" stroke="#00B8D9" stroke-width="2" points="0,22 14,18 28,20 42,12 56,14 70,6 84,10 90,4"/></svg>
+  </div>
+  <!-- Card 3 -->
+  <div class="stat-card">
+    <div class="stat-card-top">
+      <div class="stat-icon" style="background:linear-gradient(135deg,#7C4DFF,#A78BFA)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      </div>
+      <span class="trend-badge trend-up"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>8.7%</span>
+    </div>
+    <div class="stat-value" data-target="56" data-suffix="个">0</div>
+    <div class="stat-label">知识库总量</div>
+    <svg class="mini-chart" viewBox="0 0 90 32" preserveAspectRatio="none"><polyline fill="none" stroke="#7C4DFF" stroke-width="2" points="0,28 14,22 28,24 42,16 56,18 70,10 84,14 90,8"/></svg>
+  </div>
+  <!-- Card 4 -->
+  <div class="stat-card">
+    <div class="stat-card-top">
+      <div class="stat-icon" style="background:linear-gradient(135deg,#F59E0B,#FBBF24)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <span class="trend-badge trend-down"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>5.2%</span>
+    </div>
+    <div class="stat-value" data-target="1280000" data-prefix="" data-suffix="" data-format="1.28M">0</div>
+    <div class="stat-label">Token消耗</div>
+    <svg class="mini-chart" viewBox="0 0 90 32" preserveAspectRatio="none"><polyline fill="none" stroke="#F59E0B" stroke-width="2" points="0,10 14,14 28,8 42,16 56,12 70,20 84,16 90,22"/></svg>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="chart-row">
+  <!-- Call Trend Line Chart -->
+  <div class="chart-card">
+    <div class="card-header">
+      <h3>调用趋势</h3><a class="more">查看详情 →</a>
+    </div>
+    <div class="svg-chart" id="lineChartWrap" style="position:relative">
+      <svg id="lineChart" viewBox="0 0 520 220" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto"></svg>
+      <div class="tooltip-el" id="lineTooltip"></div>
+    </div>
+  </div>
+  <!-- Token Distribution Donut -->
+  <div class="chart-card">
+    <div class="card-header">
+      <h3>Token消耗分布</h3><a class="more">查看详情 →</a>
+    </div>
+    <div id="donutChartWrap" style="display:flex;align-items:center;justify-content:center;gap:28px;padding:10px 0">
+      <svg id="donutChart" viewBox="0 0 180 180" style="width:160px;height:160px"></svg>
+      <div id="donutLegend" style="flex:1"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="bottom-row">
+  <!-- Recent Active Agents -->
+  <div class="list-card">
+    <div class="card-header">
+      <h3>最近活跃智能体</h3><a class="more">查看全部 →</a>
+    </div>
+    <div class="list-row">
+      <div class="list-rank rank-1">1</div>
+      <div class="list-info">
+        <div class="list-name">文旅导览智能体</div>
+        <div class="list-meta">知识库: 旅游景点 | 模型: GPT-4o-mini</div>
+      </div>
+      <div class="list-stat">
+        <div class="list-count">12,847 次</div>
+        <div class="list-sub">近7日</div>
+      </div>
+      <span class="status-tag tag-running">运行中</span>
+    </div>
+    <div class="list-row">
+      <div class="list-rank rank-2">2</div>
+      <div class="list-info">
+        <div class="list-name">客服问答智能体</div>
+        <div class="list-meta">知识库: 产品FAQ | 模型: Qwen-Turbo</div>
+      </div>
+      <div class="list-stat">
+        <div class="list-count">8,312 次</div>
+        <div class="list-sub">近7日</div>
+      </div>
+      <span class="status-tag tag-running">运行中</span>
+    </div>
+    <div class="list-row">
+      <div class="list-rank rank-3">3</div>
+      <div class="list-info">
+        <div class="list-name">拍照识图智能体</div>
+        <div class="list-meta">知识库: 图像识别 | 模型: Vision-Pro</div>
+      </div>
+      <div class="list-stat">
+        <div class="list-count">3,021 次</div>
+        <div class="list-sub">近7日</div>
+      </div>
+      <span class="status-tag tag-maintain">维护中</span>
+    </div>
+  </div>
+  <!-- System Service Status -->
+  <div class="list-card">
+    <div class="card-header">
+      <h3>系统服务状态</h3><a class="more">刷新</a>
+    </div>
+    <div class="service-item">
+      <div class="service-top">
+        <span class="service-name"><span class="s-indicator si-online"></span> API网关</span>
+        <span class="service-val">延迟 23ms · 在线</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill pf-blue" style="width:92%"></div></div>
+    </div>
+    <div class="service-item">
+      <div class="service-top">
+        <span class="service-name"><span class="s-indicator si-online"></span> 知识库检索</span>
+        <span class="service-val">78%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill pf-green" style="width:78%"></div></div>
+    </div>
+    <div class="service-item">
+      <div class="service-top">
+        <span class="service-name"><span class="s-indicator si-online"></span> 模型推理</span>
+        <span class="service-val">92%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill pf-green" style="width:92%"></div></div>
+    </div>
+    <div class="service-item">
+      <div class="service-top">
+        <span class="service-name"><span class="s-indicator si-warning"></span> 文件存储</span>
+        <span class="service-val">65%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill pf-yellow" style="width:65%"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Entry Grid -->
+<div class="quick-entry">
+  <div class="qe-card" onclick="toast('进入知识库管理')">
+    <div class="qe-icon" style="background:linear-gradient(135deg,#4F6EF7,#5B7BF9)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+    </div>
+    <div class="qe-title">知识库管理</div>
+    <div class="qe-desc">文档处理与知识库配置</div>
+  </div>
+  <div class="qe-card" onclick="toast('进入对话测试')">
+    <div class="qe-icon" style="background:linear-gradient(135deg,#00B8D9,#22D3EE)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <div class="qe-title">对话测试</div>
+    <div class="qe-desc">版本对话效果测试</div>
+  </div>
+  <div class="qe-card" onclick="toast('进入流程编排')">
+    <div class="qe-icon" style="background:linear-gradient(135deg,#7C4DFF,#A78BFA)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></svg>
+    </div>
+    <div class="qe-title">流程编排</div>
+    <div class="qe-desc">可视化工作流编排</div>
+  </div>
+  <div class="qe-card" onclick="toast('查看数据报表')">
+    <div class="qe-icon" style="background:linear-gradient(135deg,#F59E0B,#FBBF24)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    </div>
+    <div class="qe-title">数据报表</div>
+    <div class="qe-desc">AI调用与用户统计分析</div>
+  </div>
+  <div class="qe-card" onclick="toast('进入系统设置')">
+    <div class="qe-icon" style="background:linear-gradient(135deg,#10B981,#34D399)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51.1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    </div>
+    <div class="qe-title">系统设置</div>
+    <div class="qe-desc">账号、角色与权限配置</div>
+  </div>
+  <div class="qe-card" onclick="toast('打开帮助文档')">
+    <div class="qe-icon" style="background:linear-gradient(135deg,#EC4899,#F472B6)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <div class="qe-title">帮助文档</div>
+    <div class="qe-desc">平台使用指南与技术文档</div>
+  </div>
+</div>
+
+</main>
+</div><!-- end body-wrap -->
+
+</div><!-- end app-layout -->
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ========== Date / Time ==========
+function updateDate(){
+  const now=new Date();
+  const w=['周日','周一','周二','周三','周四','周五','周六'];
+  const s=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 '+w[now.getDay()];
+  document.getElementById('dateDisplay').textContent=s;
+}
+updateDate();
+
+// ========== Sidebar toggle ==========
+function toggleNav(el){
+  const key=el.dataset.toggle;
+  if(!key) return;
+  const sub=document.getElementById('sub-'+key);
+  if(!sub) return;
+  el.classList.toggle('open');
+  sub.classList.toggle('show');
+}
+
+// ========== Counter Animation ==========
+function animateCounters(){
+  const els=document.querySelectorAll('.stat-value[data-target]');
+  els.forEach(el=>{
+    const target=+el.dataset.target;
+    const fmt=el.dataset.format||'';
+    const suffix=el.dataset.suffix||'';
+    const dur=1400; const start=performance.now();
+    function tick(ts){
+      const p=Math.min((ts-start)/dur,1);
+      const eased=1-Math.pow(1-p,3);
+      let val=Math.round(target*eased);
+      if(fmt){ el.textContent=fmt } else { el.textContent=val.toLocaleString()+suffix }
+      if(p<1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+setTimeout(animateCounters,200);
+
+// ========== Line Chart ==========
+(function renderLineChart(){
+  const svg=document.getElementById('lineChart');
+  const tooltip=document.getElementById('lineTooltip');
+  const data=[18200,21400,19800,24100,22800,25600,24683];
+  const labels=['5/19','5/20','5/21','5/22','5/23','5/24','5/25'];
+  const W=520,H=220,pad={top:20,right:20,bottom:36,left:48};
+  const cw=W-pad.left-pad.right,ch=H-pad.top-pad.bottom;
+  const maxVal=Math.max(...data)*1.12,minVal=Math.min(...data)*0.85;
+
+  // Y axis labels
+  for(let i=0;i<=4;i++){
+    const v=minVal+(maxVal-minVal)*(i/4);
+    const y=pad.top+ch-(ch*i/4);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',pad.left-8);t.setAttribute('y',y+4);
+    t.setAttribute('text-anchor','end');t.setAttribute('fill','#94A3B8');t.setAttribute('font-size','11');
+    t.textContent=Math.round(v/1000)+'k';
+    svg.appendChild(t);
+    // grid line
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',pad.left);l.setAttribute('y1',y);
+    l.setAttribute('x2',W-pad.right);l.setAttribute('y2',y);
+    l.setAttribute('stroke','#EDF2F7');l.setAttribute('stroke-width','1');
+    svg.appendChild(l);
+  }
+
+  // X labels & compute points
+  const pts=data.map((v,i)=>{
+    const x=pad.left+cw*(i/(data.length-1));
+    const y=pad.top+ch-ch*((v-minVal)/(maxVal-minVal));
+    return{x,y};
+  });
+  pts.forEach((p,i)=>{
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',p.x);t.setAttribute('y',H-10);
+    t.setAttribute('text-anchor','middle');t.setAttribute('fill','#94A3B8');t.setAttribute('font-size','11');
+    t.textContent=labels[i];svg.appendChild(t);
+  });
+
+  // Area gradient
+  const grad=document.createElementNS('http://www.w3.org/2000/svg','linearGradient');
+  grad.setAttribute('id','areaGrad');grad.setAttribute('x1','0');grad.setAttribute('y1','0');
+  grad.setAttribute('x2','0');grad.setAttribute('y2','1');
+  const st1=document.createElementNS('http://www.w3.org/2000/svg','stop');st1.setAttribute('offset','0%');st1.setAttribute('stop-color','#4F6EF7');st1.setAttribute('stop-opacity','.22');
+  const st2=document.createElementNS('http://www.w3.org/2000/svg','stop');st2.setAttribute('offset','100%');st2.setAttribute('stop-color','#4F6EF7');st2.setAttribute('stop-opacity','0');
+  grad.appendChild(st1);grad.appendChild(st2);svg.appendChild(grad);
+
+  // Area path
+  let areaD='M'+pts[0].x+','+pad.top+ch+' ';
+  pts.forEach(p=>areaD+=p.x+','+p.y+' ');
+  areaD+=pts[pts.length-1].x+','+(pad.top+ch)+' Z';
+  const areaPath=document.createElementNS('http://www.w3.org/2000/svg','path');
+  areaPath.setAttribute('d',areaD);areaPath.setAttribute('fill','url(#areaGrad)');
+  svg.appendChild(areaPath);
+
+  // Line path
+  let lineD='M'+pts.map(p=>p.x+','+p.y).join(' ');
+  const lp=document.createElementNS('http://www.w3.org/2000/svg','path');
+  lp.setAttribute('d',lineD);lp.setAttribute('fill','none');
+  lp.setAttribute('stroke','#4F6EF7');lp.setAttribute('stroke-width','2.5');
+  lp.setAttribute('stroke-linecap','round');lp.setAttribute('stroke-linejoin','round');
+  svg.appendChild(lp);
+
+  // Dots & hover
+  pts.forEach((p,i)=>{
+    const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx',p.x);circle.setAttribute('cy',p.y);
+    circle.setAttribute('r','4.5');circle.setAttribute('fill','#fff');
+    circle.setAttribute('stroke','#4F6EF7');circle.setAttribute('stroke-width','2.5');
+    circle.style.cursor='pointer';circle.style.transition='all .15s';
+    
+    // invisible larger hit area
+    const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    hit.setAttribute('cx',p.x);hit.setAttribute('cy',p.y);hit.setAttribute('r','16');
+    hit.setAttribute('fill','transparent');hit.style.cursor='pointer';
+    
+    hit.addEventListener('mouseenter',()=>{
+      circle.setAttribute('r','7');circle.setAttribute('stroke-width','3');
+      tooltip.textContent=labels[i]+' : '+data[i].toLocaleString()+' 次';
+      tooltip.style.opacity='1';
+      tooltip.style.left=(p.x*svg.clientWidth/W+20)+'px';
+      tooltip.style.top=(p.y*svg.clientHeight/H-36)+'px';
+    });
+    hit.addEventListener('mouseleave',()=>{
+      circle.setAttribute('r','4.5');circle.setAttribute('stroke-width','2.5');
+      tooltip.style.opacity='0';
+    });
+    
+    svg.appendChild(circle);svg.appendChild(hit);
+  });
+})();
+
+// ========== Donut Chart ==========
+(function renderDonut(){
+  const svg=document.getElementById('donutChart');
+  const legend=document.getElementById('donutLegend');
+  const items=[
+    {label:'对话推理',value:60.1,color:'#4F6EF7'},
+    {label:'知识检索',value:26.6,color:'#00B8D9'},
+    {label:'Prompt模板',value:13.3,color:'#7C4DFF'}
+  ];
+  const cx=90,cy=90,r=62,ir=38;
+  let startAng=-Math.PI/2;
+
+  items.forEach(item=>{
+    const ang=item.value/100*Math.PI*2;
+    const large=item.value>50?1:0;
+    const ex=cx+r*Math.cos(startAng), ey=cy+r*Math.sin(startAng);
+    const ex2=cx+r*Math.cos(startAng+ang), ey2=cy+r*Math.sin(startAng+ang);
+    const ix=cx+ir*Math.cos(startAng), iy=cy+ir*Math.sin(startAng);
+    const ix2=cx+ir*Math.cos(startAng+ang), iy2=cy+ir*Math.sin(startAng+ang);
+
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    const d=`M ${ex} ${ey} A ${r} ${r} 0 ${large} 1 ${ex2} ${ey2} L ${ix2} ${iy2} A ${ir} ${ir} 0 ${large} 0 ${ix} ${iy} Z`;
+    path.setAttribute('d',d);path.setAttribute('fill',item.color);
+    path.style.transition='opacity .2s';
+    path.addEventListener('mouseenter',()=>{path.setAttribute('opacity','.7')});
+    path.addEventListener('mouseleave',()=>{path.setAttribute('opacity','1')});
+    svg.appendChild(path);
+
+    startAng+=ang;
+  });
+
+  // Center text
+  const ct=document.createElementNS('http://www.w3.org/2000/svg','text');
+  ct.setAttribute('x',cx);ct.setAttribute('y',cy-4);
+  ct.setAttribute('text-anchor','middle');ct.setAttribute('fill','#1A202C');
+  ct.setAttribute('font-size','20');ct.setAttribute('font-weight','700');
+  ct.textContent='1.28M';
+  svg.appendChild(ct);
+  const ct2=document.createElementNS('http://www.w3.org/2000/svg','text');
+  ct2.setAttribute('x',cx);ct2.setAttribute('y',cy+16);
+  ct2.setAttribute('text-anchor','middle');ct2.setAttribute('fill','#94A3B8');
+  ct2.setAttribute('font-size','11');
+  ct2.textContent='Token总量';
+  svg.appendChild(ct2);
+
+  // Legend
+  items.forEach(item=>{
+    const div=document.createElement('div');
+    div.style.cssText='display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;';
+    div.innerHTML='<span style="width:10px;height:10px;border-radius:3px;background:'+item.color+';flex-shrink:0"></span>'
+      +'<span style="color:'+item.color+';font-weight:600;width:52px;text-align:right">'+item.value+'%</span>'
+      +'<span style="color:#5A6B85">'+item.label+'</span>';
+    legend.appendChild(div);
+  });
+})();
+
+// ========== Toast ==========
+let toastTimer=null;
+function toast(msg){
+  const container=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4F6EF7" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>'+msg;
+  container.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ t.classList.add('toast-out'); setTimeout(()=>t.remove(),260) },2200);
+}
+</script>
+</body>
+</html>

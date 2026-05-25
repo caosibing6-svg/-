@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基模配置 - LegendAI</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; }
+a { text-decoration:none; color:inherit; }
+.app-layout { display:flex; height:100vh; overflow:hidden; }
+.sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); display:flex; flex-direction:column; flex-shrink:0; overflow-y:auto; }
+.main-area { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.header { height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 24px; gap:16px; flex-shrink:0; z-index:10; }
+.content { flex:1; padding:24px; overflow-y:auto; }
+
+/* Sidebar */
+.logo-area { display:flex; align-items:center; gap:12px; padding:18px 20px; border-bottom:1px solid var(--sidebar-border); }
+.logo-text { font-size:17px; font-weight:700; color:var(--text-primary); letter-spacing:-0.3px; }
+.nav-group { padding:8px 0; }
+.nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; padding:10px 20px 6px; }
+.nav-item { display:flex; align-items:center; justify-content:space-between; padding:9px 20px; cursor:pointer; transition:var(--transition); color:var(--text-secondary); font-size:13.5px; border-left:3px solid transparent; }
+.nav-item:hover { background:var(--bg-hover); color:var(--primary); }
+.nav-item.active { background:rgba(79,110,247,0.08); color:var(--primary); border-left-color:var(--primary); font-weight:600; }
+.nav-item .nav-icon { width:18px;height:18px;margin-right:10px;flex-shrink:0;opacity:0.7; }
+.nav-item.active .nav-icon { opacity:1; }
+.nav-sub { padding-left:28px; }
+.nav-sub .nav-item { padding:7px 20px 7px 8px; font-size:13px; }
+.sidebar-footer { margin-top:auto; padding:16px 20px; border-top:1px solid var(--sidebar-border);font-size:12px;color:var(--text-muted);line-height:1.8; }
+.status-dot { display:inline-block;width:8px;height:8px;background:#22c55e;border-radius:50%;margin-right:6px;vertical-align:middle; }
+
+/* Header */
+.breadcrumb { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-muted); }
+.breadcrumb span.sep { color:var(--border); }
+.breadcrumb .current { color:var(--text-primary); font-weight:500; }
+.header-actions { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.avatar { width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;cursor:pointer; }
+
+/* Buttons */
+.btn { display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:var(--transition);font-family:inherit;white-space:nowrap; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2));color:#fff;box-shadow:0 2px 8px rgba(79,110,247,0.35); }
+.btn-primary:hover { transform:translateY(-1px);box-shadow:0 4px 14px rgba(79,110,247,0.45); }
+.btn-secondary { background:var(--bg-dark);color:var(--text-secondary);border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--border); color:var(--text-primary); }
+.btn-ghost { background:transparent;color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-hover);color:var(--primary); }
+.btn-sm { padding:5px 12px;font-size:12px; }
+.btn-danger { background:#fef2f2;color:#dc2626;border:1px solid #fecaca; }
+.btn-danger:hover { background:#fee2e2; }
+
+/* Form */
+.form-input, .form-select { padding:9px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;color:var(--text-primary);background:#fff;transition:var(--transition);outline:none;width:100%; }
+.form-input:focus, .form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-label { font-size:13px; font-weight:500; color:var(--text-primary); margin-bottom:6px; display:block; }
+.form-hint { font-size:11.5px; color:var(--text-muted); margin-top:4px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+
+/* Tags */
+.tag { display:inline-flex;align-items:center;padding:3px 10px;border-radius:6px;font-size:11.5px;font-weight:500; }
+.tag-blue { background:rgba(79,110,247,0.1);color:var(--primary); }
+.tag-green { background:rgba(34,197,94,0.1);color:#16a34a; }
+.tag-orange { background:rgba(245,158,11,0.1);color:#d97706; }
+.tag-purple { background:rgba(124,77,255,0.1);color:var(--accent2); }
+.tag-cyan { background:rgba(0,184,217,0.1);color:var(--accent); }
+.tag-red { background:rgba(239,68,68,0.08);color:#dc2626; }
+.tag-gray { background:rgba(148,163,184,0.15);color:var(--text-secondary); }
+
+/* Model Cards Grid */
+.model-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.model-card { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); padding:20px; transition:var(--transition); position:relative; overflow:hidden; cursor:pointer; box-shadow:var(--glow); }
+.model-card:hover { border-color:var(--primary); box-shadow:0 4px 20px rgba(79,110,247,0.15); transform:translateY(-2px); }
+.model-card-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:14px; }
+.model-icon { width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.model-name { font-size:16px; font-weight:700; color:var(--text-primary); margin-bottom:4px; }
+.model-desc { font-size:12px; color:var(--text-muted); line-height:1.5; }
+.model-specs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0; }
+.spec-item { font-size:12px; }
+.spec-label { color:var(--text-muted); }
+.spec-value { color:var(--text-primary); font-weight:600; }
+.model-footer { display:flex; align-items:center; justify-content:space-between; margin-top:14px; padding-top:14px; border-top:1px solid var(--bg-dark); }
+.model-time { font-size:11.5px; color:var(--text-muted); }
+.config-btn { opacity:0; transition:var(--transition); padding:6px 14px; font-size:12px; }
+.model-card:hover .config-btn { opacity:1; }
+
+/* Page header bar */
+.page-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+.page-bar h1 { font-size:20px; font-weight:700; }
+
+/* Modal */
+.modal-overlay { display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(2px); }
+.modal-overlay.show { display:flex; }
+.modal-box { background:var(--bg-card); border-radius:16px; padding:28px; width:520px; max-width:90vw; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.15); animation:modalIn 0.25s ease-out; }
+@keyframes modalIn { from{opacity:0;transform:scale(0.95)translateY(10px);} to{opacity:1;transform:scale(1)translateY(0);} }
+.modal-title { font-size:17px; font-weight:700; margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+.modal-foot { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; padding-top:18px; border-top:1px solid var(--border); }
+.form-group { margin-bottom:16px; }
+.password-wrap { position:relative; }
+.password-toggle { position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--text-muted); padding:4px; }
+.toast-container { position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px; }
+.toast { padding:12px 20px;border-radius:10px;font-size:13px;color:#fff;animation:toastIn 0.3s ease-out;display:flex;align-items:center;gap:8px;min-width:240px;box-shadow:0 4px 16px rgba(0,0,0,0.12); }
+@keyframes toastIn { from{opacity:0;transform:translateX(30px);} to{opacity:1;transform:translateX(0);} }
+.toast-success { background:linear-gradient(135deg,#22c55e,#16a34a); }
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo-area">
+      <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+        <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+        <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+        <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+        <defs>
+          <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+          <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+        </defs>
+      </svg>
+      <span class="logo-text">LegendAI</span>
+    </div>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体知识库管理</div>
+      <div class="nav-item"><span><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>文档处理</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="nav-sub">
+        <div class="nav-item">常见问题</div><div class="nav-item">问答管理</div><div class="nav-item">本地文档上传</div><div class="nav-item">网页链接上传</div><div class="nav-item">图片视频素材库</div>
+      </div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体配置中心</div>
+      <div class="nav-item">
+        <span><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>应用配置</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="nav-sub">
+        <div class="nav-item active">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          基模配置
+        </div>
+        <div class="nav-item">ASR 配置</div>
+        <div class="nav-item">TTS 配置</div>
+        <div class="nav-item">流程编排</div>
+        <div class="nav-item">Prompt 设计</div>
+        <div class="nav-item">AI 效果评测</div>
+        <div class="nav-item">Skills 插件广场</div>
+      </div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">场景广场</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>拍照识图</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>活动配置</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>投诉建议管理</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>智能导览</div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体数据运营</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>AI 调用统计</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>用户统计</div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-group-title">平台管理</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>账号创建 / 角色创建</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>日志管理</div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div><span class="status-dot"></span>系统运行正常</div>
+      <div>v2.4.1 LegendAI Platform</div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="header">
+      <div class="breadcrumb">LegendAI <span class="sep">&gt;</span> 智能体配置中心 <span class="sep">&gt;</span> <span class="current">基模配置</span></div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm"><svg width="15"height="15"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><circle cx="12"cy="12"r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg> 帮助</button>
+        <div class="avatar">管</div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-bar">
+        <h1>基模配置</h1>
+        <button class="btn btn-primary" onclick="openConfigModal()">
+          <svg width="15"height="15"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><line x1="12"y1="5"x2="12"y2="19"/><line x1="5"y1="12"x2="19"y2="12"/></svg> 添加模型
+        </button>
+      </div>
+
+      <div class="model-grid" id="modelGrid">
+        <!-- Card 1: DeepSeek-V3 -->
+        <div class="model-card" onclick="openConfigModal('DeepSeek-V3')">
+          <div class="model-icon" style="background:linear-gradient(135deg,#4F6EF7,#3D5BD6);">
+            <svg width="22"height="22"viewBox="0 0 24 24"fill="none"stroke="#fff"stroke-width="2"><rect x="4"y="4"width="16"height="16"rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          </div>
+          <div class="model-card-header">
+            <div>
+              <div class="model-name">DeepSeek-V3</div>
+              <div class="model-desc">高性能通用大语言模型，支持长上下文推理与代码生成</div>
+            </div>
+            <span class="tag tag-green">已启用</span>
+          </div>
+          <div class="model-specs">
+            <div class="spec-item"><span class="spec-label">类型</span> <br><span class="tag tag-blue" style="margin-top:3px;">LLM</span></div>
+            <div class="spec-item"><span class="spec-label">参数量</span> <br><span class="spec-value">685B (MoE)</span></div>
+            <div class="spec-item"><span class="spec-label">上下文长度</span> <br><span class="spec-value">128K tokens</span></div>
+            <div class="spec-item"><span class="spec-label">提供商</span> <br><span class="spec-value">DeepSeek</span></div>
+          </div>
+          <div class="model-footer">
+            <span class="model-time">更新于 2025-05-20 14:32</span>
+            <button class="btn btn-primary btn-sm config-btn" onclick="event.stopPropagation();openConfigModal('DeepSeek-V3')">配置</button>
+          </div>
+        </div>
+
+        <!-- Card 2: GLM-4-Plus -->
+        <div class="model-card" onclick="openConfigModal('GLM-4-Plus')">
+          <div class="model-icon" style="background:linear-gradient(135deg,#7C4DFF,#9b7dff);">
+            <svg width="22"height="22"viewBox="0 0 24 24"fill="none"stroke="#fff"stroke-width="2"><rect x="4"y="4"width="16"height="16"rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          </div>
+          <div class="model-card-header">
+            <div>
+              <div class="model-name">GLM-4-Plus</div>
+              <div class="model-desc">智谱新一代多模态大模型，擅长中文理解与多轮对话</div>
+            </div>
+            <span class="tag tag-green">已启用</span>
+          </div>
+          <div class="model-specs">
+            <div class="spec-item"><span class="spec-label">类型</span> <br><span class="tag tag-blue" style="margin-top:3px;">LLM</span></div>
+            <div class="spec-item"><span class="spec-label">参数量</span> <br><span class="spec-value">300B+</span></div>
+            <div class="spec-item"><span class="spec-label">上下文长度</span> <br><span class="spec-value">128K tokens</span></div>
+            <div class="spec-item"><span class="spec-label">提供商</span> <br><span class="spec-value">智谱 AI</span></div>
+          </div>
+          <div class="model-footer">
+            <span class="model-time">更新于 2025-05-18 09:15</span>
+            <button class="btn btn-primary btn-sm config-btn" onclick="event.stopPropagation();openConfigModal('GLM-4-Plus')">配置</button>
+          </div>
+        </div>
+
+        <!-- Card 3: Qwen-Max -->
+        <div class="model-card" onclick="openConfigModal('Qwen-Max')">
+          <div class="model-icon" style="background:linear-gradient(135deg,#00B8D9,#0097b3);">
+            <svg width="22"height="22"viewBox="0 0 24 24"fill="none"stroke="#fff"stroke-width="2"><rect x="4"y="4"width="16"height="16"rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          </div>
+          <div class="model-card-header">
+            <div>
+              <div class="model-name">Qwen-Max</div>
+              <div class="model-desc">通义千问旗舰模型，支持复杂逻辑推理与工具调用</div>
+            </div>
+            <span class="tag tag-green">已启用</span>
+          </div>
+          <div class="model-specs">
+            <div class="spec-item"><span class="spec-label">类型</span> <br><span class="tag tag-blue" style="margin-top:3px;">LLM</span></div>
+            <div class="spec-item"><span class="spec-label">参数量</span> <br><span class="spec-value">~300B</span></div>
+            <div class="spec-item"><span class="spec-label">上下文长度</span> <br><span class="spec-value">32K tokens</span></div>
+            <div class="spec-item"><span class="spec-label">提供商</span> <br><span class="spec-value">阿里云</span></div>
+          </div>
+          <div class="model-footer">
+            <span class="model-time">更新于 2025-05-15 16:48</span>
+            <button class="btn btn-primary btn-sm config-btn" onclick="event.stopPropagation();openConfigModal('Qwen-Max')">配置</button>
+          </div>
+        </div>
+
+        <!-- Card 4: BGE-Large -->
+        <div class="model-card" onclick="openConfigModal('BGE-Large')">
+          <div class="model-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);">
+            <svg width="22"height="22"viewBox="0 0 24 24"fill="none"stroke="#fff"stroke-width="2"><circle cx="12"cy="12"r="9"/><path d="M12 3v18M3 12h18"/></svg>
+          </div>
+          <div class="model-card-header">
+            <div>
+              <div class="model-name">BGE-Large</div>
+              <div class="model-desc">高性能文本嵌入模型，用于知识库向量化检索</div>
+            </div>
+            <span class="tag tag-green">已启用</span>
+          </div>
+          <div class="model-specs">
+            <div class="spec-item"><span class="spec-label">类型</span> <br><span class="tag tag-orange" style="margin-top:3px;">Embedding</span></div>
+            <div class="spec-item"><span class="spec-label">参数量</span> <br><span class="spec-value">335M</span></div>
+            <div class="spec-item"><span class="spec-label">向量维度</span> <br><span class="spec-value">1024 dim</span></div>
+            <div class="spec-item"><span class="spec-label">提供商</span> < br><span class="spec-value">BAAI</span></div>
+          </div>
+          <div class="model-footer">
+            <span class="model-time">更新于 2025-05-12 11:20</span>
+            <button class="btn btn-primary btn-sm config-btn" onclick="event.stopPropagation();openConfigModal('BGE-Large')">配置</button>
+          </div>
+        </div>
+
+        <!-- Card 5: BGE-Reranker -->
+        <div class="model-card" onclick="openConfigModal('BGE-Reranker')">
+          <div class="model-icon" style="background:linear-gradient(135deg,#ec4899,#db2777);">
+            <svg width="22"height="22"viewBox="0 0 24 24"fill="none"stroke="#fff"stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+          </div>
+          <div class="model-card-header">
+            <div>
+              <div class="model-name">BGE-Reranker</div>
+              <div class="model-desc">精排重排序模型，提升检索结果的精准度排序</div>
+            </div>
+            <span class="tag tag-green">已启用</span>
+          </div>
+          <div class="model-specs">
+            <div class="spec-item"><span class="spec-label">类型</span> <br><span class="tag tag-purple" style="margin-top:3px;">Rerank</span></div>
+            <div class="spec-item"><span class="spec-label">参数量</span> <br><span class="spec-value">568M</span></div>
+            <div class="spec-item"><span class="spec-label">最大输入</span> <br><span class="spec-value">512 pairs</span></div>
+            <div class="spec-item"><span class="spec-label">提供商</span> <br><span class="spec-value">BAAI</span></div>
+          </div>
+          <div class="model-footer">
+            <span class="model-time">更新于 2025-05-10 08:55</span>
+            <button class="btn btn-primary btn-sm config-btn" onclick="event.stopPropagation();openConfigModal('BGE-Reranker')">配置</button>
+          </div>
+        </div>
+
+        <!-- Card 6: DeepSeek-Coder -->
+        <div class="model-card" onclick="openConfigModal('DeepSeek-Coder')">
+          <div class="model-icon" style="background:linear-gradient(135deg,#10b981,#059669);">
+            <svg width="22"height="22"viewBox="0 0 24 24"fill="none"stroke="#fff"stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+          <div class="model-card-header">
+            <div>
+              <div class="model-name">DeepSeek-Coder</div>
+              <div class="model-desc">专业代码生成与理解模型，支持 80+ 编程语言</div>
+            </div>
+            <span class="tag tag-gray">未启用</span>
+          </div>
+          <div class="model-specs">
+            <div class="spec-item"><span class="spec-label">类型</span> <br><span class="tag tag-blue" style="margin-top:3px;">LLM</span></div>
+            <div class="spec-item"><span class="spec-label">参数量</span> <br><span class="spec-value">236B (MoE)</span></div>
+            <div class="spec-item"><span class="spec-label">上下文长度</span> <br><span class="spec-value">64K tokens</span></div>
+            <div class="spec-item"><span class="spec-label">提供商</span> <br><span class="spec-value">DeepSeek</span></div>
+          </div>
+          <div class="model-footer">
+            <span class="model-time">更新于 2025-04-28 20:10</span>
+            <button class="btn btn-primary btn-sm config-btn" onclick="event.stopPropagation();openConfigModal('DeepSeek-Coder')">配置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Config Modal -->
+<div class="modal-overlay" id="configModal">
+  <div class="modal-box">
+    <div class="modal-title">
+      <svg width="20"height="20"viewBox="0 0 24 24"fill="none"stroke="var(--primary)"stroke-width="2"><rect x="4"y="4"width="16"height="16"rx="2"/><path d="M9 9h6v6H9z"/></svg>
+      模型配置
+    </div>
+    <div class="form-group">
+      <label class="form-label">选择模型</label>
+      <select class="form-select" id="cfgModel">
+        <option value="">-- 请选择模型 --</option>
+        <option>DeepSeek-V3</option>
+        <option>GLM-4-Plus</option>
+        <option>Qwen-Max</option>
+        <option>BGE-Large</option>
+        <option>BGE-Reranker</option>
+        <option>DeepSeek-Coder</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">API 地址</label>
+      <input type="text" class="form-input" placeholder="https://api.deepseek.com/v1/chat/completions" value="https://api.deepseek.com/v1/chat/completions" id="cfgApiUrl">
+      <div class="form-hint">请填写模型的 API 接口地址</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">API Key</label>
+      <div class="password-wrap">
+        <input type="password" class="form-input" placeholder="sk-xxxxxxxxxxxxxxx" value="sk-**** **** **** a3f2" id="cfgApiKey">
+        <button class="password-toggle" onclick="togglePwd()"><svg width="16"height="16"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12"cy="12"r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">最大并发数</label>
+        <input type="number" class="form-input" value="10" min="1" max="100" id="cfgConcurrency">
+      </div>
+      <div class="form-group">
+        <label class="form-label">超时时间 (秒)</label>
+        <input type="number" class="form-input" value="30" min="5" max="300" id="cfgTimeout">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">备用模型</label>
+      <select class="form-select" id="cfgFallback">
+        <option value="">-- 无备用 --</option>
+        <option>GLM-4-Plus</option>
+        <option>Qwen-Max</option>
+        <option>DeepSeek-Coder</option>
+      </select>
+      <div class="form-hint">当主模型不可用时自动切换</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeConfigModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveConfig()">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+function openConfigModal(model) {
+  const m = document.getElementById('configModal');
+  m.classList.add('show');
+  if (model) document.getElementById('cfgModel').value = model;
+}
+function closeConfigModal() { document.getElementById('configModal').classList.remove('show'); }
+function togglePwd() {
+  const inp = document.getElementById('cfgApiKey');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+function saveConfig() {
+  closeConfigModal();
+  showToast('模型配置保存成功','success');
+}
+function showToast(msg,type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-'+type;
+  t.innerHTML = '<svg width="16"height="16"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> '+msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+// Close modal on overlay click
+document.getElementById('configModal').addEventListener('click', function(e) { if(e.target===this)closeConfigModal(); });
+</script>
+</body>
+</html>

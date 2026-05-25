@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASR配置 - LegendAI</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; }
+a { text-decoration:none; color:inherit; }
+.app-layout { display:flex; height:100vh; overflow:hidden; }
+.sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); display:flex; flex-direction:column; flex-shrink:0; overflow-y:auto; }
+.main-area { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.header { height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 24px; gap:16px; flex-shrink:0; z-index:10; }
+.content { flex:1; padding:24px; overflow-y:auto; }
+
+/* Sidebar */
+.logo-area { display:flex; align-items:center; gap:12px; padding:18px 20px; border-bottom:1px solid var(--sidebar-border); }
+.logo-text { font-size:17px; font-weight:700; color:var(--text-primary); letter-spacing:-0.3px; }
+.nav-group { padding:8px 0; }
+.nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; padding:10px 20px 6px; }
+.nav-item { display:flex; align-items:center; justify-content:space-between; padding:9px 20px; cursor:pointer; transition:var(--transition); color:var(--text-secondary); font-size:13.5px; border-left:3px solid transparent; }
+.nav-item:hover { background:var(--bg-hover); color:var(--primary); }
+.nav-item.active { background:rgba(79,110,247,0.08); color:var(--primary); border-left-color:var(--primary); font-weight:600; }
+.nav-item .nav-icon { width:18px;height:18px;margin-right:10px;flex-shrink:0;opacity:0.7; }
+.nav-item.active .nav-icon { opacity:1; }
+.nav-sub { padding-left:28px; }
+.nav-sub .nav-item { padding:7px 20px 7px 8px; font-size:13px; }
+.sidebar-footer { margin-top:auto; padding:16px 20px; border-top:1px solid var(--sidebar-border);font-size:12px;color:var(--text-muted);line-height:1.8; }
+.status-dot { display:inline-block;width:8px;height:8px;background:#22c55e;border-radius:50%;margin-right:6px;vertical-align:middle; }
+
+/* Header */
+.breadcrumb { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-muted); }
+.breadcrumb span.sep { color:var(--border); }
+.breadcrumb .current { color:var(--text-primary); font-weight:500; }
+.header-actions { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.avatar { width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;cursor:pointer; }
+
+/* Buttons */
+.btn { display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:var(--transition);font-family:inherit;white-space:nowrap; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2));color:#fff;box-shadow:0 2px 8px rgba(79,110,247,0.35); }
+.btn-primary:hover { transform:translateY(-1px);box-shadow:0 4px 14px rgba(79,110,247,0.45); }
+.btn-secondary { background:var(--bg-dark);color:var(--text-secondary);border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--border); color:var(--text-primary); }
+.btn-ghost { background:transparent;color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-hover);color:var(--primary); }
+.btn-sm { padding:5px 12px;font-size:12px; }
+
+/* Form */
+.form-input, .form-select { padding:9px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;color:var(--text-primary);background:#fff;transition:var(--transition);outline:none;width:100%; }
+.form-input:focus, .form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-label { font-size:13px; font-weight:500; color:var(--text-primary); margin-bottom:6px; display:block; }
+.form-hint { font-size:11.5px; color:var(--text-muted); margin-top:4px; }
+.form-group { margin-bottom:16px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.password-wrap { position:relative; }
+.password-toggle { position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--text-muted); padding:4px; }
+
+/* Engine Cards */
+.engine-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+.engine-card { background:var(--bg-card); border-radius:var(--card-radius); border:2px solid var(--border); padding:22px 18px; text-align:center; cursor:pointer; transition:var(--transition); position:relative; box-shadow:var(--glow); }
+.engine-card:hover { border-color:var(--primary-light); transform:translateY(-2px); }
+.engine-card.selected { border-color:var(--primary); background:rgba(79,110,247,0.03); box-shadow:0 4px 20px rgba(79,110,247,0.15); }
+.engine-card.selected::after { content:'';position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:40px;height:3px;background:linear-gradient(90deg,var(--primary),var(--accent2));border-radius:0 0 4px 4px; }
+.engine-icon { width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px; }
+.engine-name { font-size:14.5px; font-weight:600; color:var(--text-primary); margin-bottom:4px; }
+.engine-desc { font-size:11.5px; color:var(--text-muted); line-height:1.5; margin-bottom:10px; }
+.engine-status { display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:10px; }
+.status-online { background:rgba(34,197,94,0.08);color:#16a34a; }
+.status-local { background:rgba(245,158,11,0.08);color:#d97706; }
+.status-offline { background:rgba(239,68,68,0.06);color:#dc2626; }
+.dot-sm { width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block; }
+.select-ring { width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;margin:10px auto 0;transition:var(--transition); }
+.engine-card.selected .select-ring { border-color:var(--primary); background:var(--primary); }
+.select-ring svg { opacity:0; transition:var(--transition); }
+.engine-card.selected .select-ring svg { opacity:1; color:#fff; }
+
+/* Config Form */
+.config-section { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); padding:24px; box-shadow:var(--glow); margin-bottom:24px; animation:fadeSlideIn 0.35s ease-out; }
+@keyframes fadeSlideIn { from{opacity:0;transform:translateY(12px);} to{opacity:1;transform:translateY(0);} }
+.section-header { display:flex; align-items:center; gap:10px; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--bg-dark); }
+.section-title { font-size:16px; font-weight:700; }
+.toggle { display:flex;align-items:center;gap:8px;cursor:pointer; }
+.toggle-track { width:38px;height:21px;background:#e2e8f0;border-radius:11px;position:relative;transition:var(--transition); }
+.toggle-track.on { background:var(--primary); }
+.toggle-knob { width:17px;height:17px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:var(--transition);box-shadow:0 1px 3px rgba(0,0,0,0.15); }
+.toggle-track.on .toggle-knob { left:19px; }
+
+/* Test Area */
+.test-area { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); padding:24px; box-shadow:var(--glow); }
+.record-btn { width:64px;height:64px;border-radius:50%;border:3px solid var(--primary);background:linear-gradient(135deg,rgba(79,110,247,0.06),rgba(124,77,255,0.06));display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);margin:0 auto 16px; }
+.record-btn:hover { transform:scale(1.05); box-shadow:0 0 0 8px rgba(79,110,247,0.08); }
+.record-btn.recording { border-color:#ef4444; background:rgba(239,68,68,0.08); animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.25);} 50%{box-shadow:0 0 0 12px rgba(239,68,68,0);} }
+.result-box { background:var(--bg-dark); border-radius:10px; padding:16px; min-height:80px; font-size:13.5px; line-height:1.65; color:var(--text-secondary); border:1px dashed var(--border); }
+.result-box.has-result { border-style:solid; border-color:var(--accent); background:rgba(0,184,217,0.03); }
+.result-placeholder { text-align:center; color:var(--text-muted); font-size:13px; }
+.confidence-bar { margin-top:10px; }
+.confidence-label { display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:4px; }
+.confidence-track { height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden; }
+.confidence-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--primary)); border-radius:3px; transition:width 0.5s ease; }
+
+.page-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+.page-bar h1 { font-size:20px; font-weight:700; }
+
+.toast-container { position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px; }
+.toast { padding:12px 20px;border-radius:10px;font-size:13px;color:#fff;animation:toastIn 0.3s ease-out;display:flex;align-items:center;gap:8px;min-width:240px;box-shadow:0 4px 16px rgba(0,0,0,0.12); }
+@keyframes toastIn { from{opacity:0;transform:translateX(30px);} to{opacity:1;transform:translateX(0);} }
+.toast-success { background:linear-gradient(135deg,#22c55e,#16a34a); }
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="logo-area">
+      <svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/><path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/><circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/><defs><linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient><linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient></defs></svg>
+      <span class="logo-text">LegendAI</span>
+    </div>
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体知识库管理</div>
+      <div class="nav-item"><span><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>文档处理</span><svg width="14"height="14"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="nav-sub"><div class="nav-item">常见问题</div><div class="nav-item">问答管理</div><div class="nav-item">本地文档上传</div><div class="nav-item">网页链接上传</div><div class="nav-item">图片视频素材库</div></div>
+    </nav>
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体配置中心</div>
+      <div class="nav-item"><span><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>应用配置</span><svg width="14"height="14"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="nav-sub">
+        <div class="nav-item">基模配置</div>
+        <div class="nav-item active"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>ASR 配置</div>
+        <div class="nav-item">TTS 配置</div>
+        <div class="nav-item">流程编排</div>
+        <div class="nav-item">Prompt 设计</div>
+        <div class="nav-item">AI 效果评测</div>
+        <div class="nav-item">Skills 插件广场</div>
+      </div>
+    </nav>
+    <nav class="nav-group">
+      <div class="nav-group-title">场景广场</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>拍照识图</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>活动配置</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>投诉建议管理</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>智能导览</div>
+    </nav>
+    <nav class="nav-group">
+      <div class="nav-group-title">智能体数据运营</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>AI 调用统计</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>用户统计</div>
+    </nav>
+    <nav class="nav-group">
+      <div class="nav-group-title">平台管理</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>账号创建 / 角色创建</div>
+      <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>日志管理</div>
+    </nav>
+    <div class="sidebar-footer"><div><span class="status-dot"></span>系统运行正常</div><div>v2.4.1 LegendAI Platform</div></div>
+  </aside>
+
+  <div class="main-area">
+    <header class="header">
+      <div class="breadcrumb">LegendAI <span class="sep">&gt;</span> 智能体配置中心 <span class="sep">&gt;</span> <span class="current">ASR配置</span></div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm"><svg width="15"height="15"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><circle cx="12"cy="12"r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg> 帮助</button>
+        <div class="avatar">管</div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-bar">
+        <h1>ASR 语音识别配置</h1>
+        <button class="btn btn-primary" onclick="saveASRConfig()">
+          <svg width="15"height="15"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> 保存配置
+        </button>
+      </div>
+
+      <!-- Engine Selection -->
+      <div style="margin-bottom:8px;"><span style="font-size:13.5px;font-weight:600;color:var(--text-primary);">选择 ASR 引擎</span></div>
+      <div class="engine-grid" id="engineGrid">
+        <!-- 阿里云ASR -->
+        <div class="engine-card selected" data-engine="alibaba" onclick="selectEngine(this)">
+          <div class="engine-icon" style="background:linear-gradient(135deg,#FF6A00,#FF9500);">
+            <svg width="24"height="24"viewBox="0 0 24 24"fill="#fff"><rect width="24"height="24"rx="4"fill="none"/><path d="M4 6h16v2H4zM4 11h16v2H4zM4 16h10v2H4z"/></svg>
+          </div>
+          <div class="engine-name">阿里云 ASR</div>
+          <div class="engine-desc">达摩院语音识别引擎，支持实时流式与文件转写</div>
+          <div class="engine-status status-online"><span class="dot-sm"></span>在线服务</div>
+          <div class="select-ring"><svg width="12"height="12"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </div>
+        <!-- 腾讯云ASR -->
+        <div class="engine-card" data-engine="tencent" onclick="selectEngine(this)">
+          <div class="engine-icon" style="background:linear-gradient(135deg,#12B7F5,#00C6AE);">
+            <svg width="24"height="24"viewBox="0 0 24 24"fill="#fff"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          </div>
+          <div class="engine-name">腾讯云 ASR</div>
+          <div class="engine-desc">微信同源语音技术，中文识别效果领先行业</div>
+          <div class="engine-status status-online"><span class="dot-sm"></span>在线服务</div>
+          <div class="select-ring"><svg width="12"height="12"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </div>
+        <!-- 科大讯飞ASR -->
+        <div class="engine-card" data-engine="xfyun" onclick="selectEngine(this)">
+          <div class="engine-icon" style="background:linear-gradient(135deg,#1890FF,#36CFC9);">
+            <svg width="24"height="24"viewBox="0 0 24 24"fill="#fff"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 16l-4-4 1.41-1.41L11 14.17l6.59-6.59L19 9l-8 8z"/></svg>
+          </div>
+          <div class="engine-name">科大讯飞 ASR</div>
+          <div class="engine-desc">国内语音领域龙头，方言识别能力突出</div>
+          <div class="engine-status status-online"><span class="dot-sm"></span>在线服务</div>
+          <div class="select-ring"><svg width="12"height="12"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </div>
+        <!-- Whisper本地 -->
+        <div class="engine-card" data-engine="whisper" onclick="selectEngine(this)">
+          <div class="engine-icon" style="background:linear-gradient(135deg,#7C4DFF,#9b7dff);">
+            <svg width="24"height="24"viewBox="0 0 24 24"fill="#fff"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55C7.79 13 6 14.79 6 17s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+          </div>
+          <div class="engine-name">Whisper 本地</div>
+          <div class="engine-desc">OpenAI 开源模型，支持多语言，无需 API 调用</div>
+          <div class="engine-status status-local"><span class="dot-sm"></span>本地部署</div>
+          <div class="select-ring"><svg width="12"height="12"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </div>
+      </div>
+
+      <!-- Config Form (shown when engine selected) -->
+      <div class="config-section" id="configForm">
+        <div class="section-header">
+          <svg width="20"height="20"viewBox="0 0 24 24"fill="none"stroke="var(--primary)"stroke-width="2"><circle cx="12"cy="12"r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          <span class="section-title" id="configTitle">阿里云 ASR 引擎配置</span>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">API Key</label>
+            <input type="password" class="form-input" placeholder="输入 API Key" value="LTAI5t**** **** ****xKqP" id="asrApiKey">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Secret Key</label>
+            <div class="password-wrap">
+              <input type="password" class="form-input" placeholder="输入 Secret Key" value="***************" id="asrSecretKey">
+              <button class="password-toggle" onclick="const i=document.getElementById('asrSecretKey');i.type=i.type==='password'?'text':'password';"><svg width="16"height="16"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12"cy="12"r="3"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">识别语言</label>
+            <select class="form-select" id="asrLang">
+              <option selected>中文 (普通话)</option>
+              <option>英文</option>
+              <option>日文</option>
+              <option>自动检测</option>
+              <option>粤语</option>
+              <option>四川话</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">采样率</label>
+            <select class="form-select" id="asrSampleRate">
+              <option selected>16000 Hz (推荐)</option>
+              <option>8000 Hz</option>
+            </select>
+            <div class="form-hint">高采样率可提升识别准确度</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">超时时间 (秒)</label>
+            <input type="number" class="form-input" value="30" min="5" max="120" id="asrTimeout">
+          </div>
+          <div class="form-group" style="padding-top:22px;">
+            <div class="toggle" onclick="this.querySelector('.toggle-track').classList.toggle('on')">
+              <div class="toggle-track on" id="togglePunct"><div class="toggle-knob"></div></div>
+              <span style="font-size:13px;color:var(--text-secondary);">启用标点恢复</span>
+            </div>
+            <div class="toggle" style="margin-top:10px;" onclick="this.querySelector('.toggle-track').classList.toggle('on')">
+              <div class="toggle-track on" id="toggleSpeaker"><div class="toggle-knob"></div></div>
+              <span style="font-size:13px;color:var(--text-secondary);">启用说话人分离</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test Area -->
+      <div class="test-area">
+        <div class="section-header" style="border-bottom:none;padding-bottom:0;margin-bottom:16px;">
+          <svg width="20"height="20"viewBox="0 0 24 24"fill="none"stroke="var(--accent)"stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span class="section-title" style="font-size:15px;">语音识别测试</span>
+        </div>
+        <div class="record-btn" id="recordBtn" onclick="toggleRecord()">
+          <svg width="28"height="28"viewBox="0 0 24 24"fill="none" stroke="#ef4444" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </div>
+        <div style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:14px;" id="recordHint">点击麦克风开始录音测试</div>
+        <div class="result-box has-result" id="resultBox">
+          <div style="color:var(--text-primary);font-weight:500;margin-bottom:6px;">识别结果：</div>
+          <div>"你好，我想查询一下我的订单状态，订单号是2025052500123。"</div>
+          <div class="confidence-bar">
+            <div class="confidence-label"><span>置信度</span><span id="confidenceVal">96.8%</span></div>
+            <div class="confidence-track"><div class="confidence-fill" style="width:96.8%;" id="confidenceFill"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+let currentEngine = 'alibaba';
+const engineNames = {
+  alibaba: '阿里云 ASR', tencent: '腾讯云 ASR',
+  xfyun: '科大讯飞 ASR', whisper: 'Whisper 本地'
+};
+
+function selectEngine(el) {
+  document.querySelectorAll('.engine-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  currentEngine = el.dataset.engine;
+  document.getElementById('configTitle').textContent = engineNames[currentEngine] + ' 引擎配置';
+}
+
+function toggleRecord() {
+  const btn = document.getElementById('recordBtn');
+  const hint = document.getElementById('recordHint');
+  if (!btn.classList.contains('recording')) {
+    btn.classList.add('recording');
+    btn.innerHTML = '<svg width="28"height="28"viewBox="0 0 24 24"fill="#ef4444"><rect x="6"y="6"width="12"height="12"rx="2"/></svg>';
+    hint.textContent = '录音中... 点击停止';
+    setTimeout(() => {
+      btn.classList.remove('recording');
+      btn.innerHTML = '<svg width="28"height="28"viewBox="0 0 24 24"fill="none" stroke="#ef4444" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+      hint.textContent = '识别完成！点击重新测试';
+      const pct = (88 + Math.random()*11).toFixed(1);
+      document.getElementById('confidenceVal').textContent = pct + '%';
+      document.getElementById('confidenceFill').style.width = pct + '%';
+      showToast('识别完成，置信度 '+pct+'%','success');
+    }, 2000);
+  } else {
+    btn.classList.remove('recording');
+    btn.innerHTML = '<svg width="28"height="28"viewBox="0 0 24 24"fill="none" stroke="#ef4444" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+    hint.textContent = '点击麦克风开始录音测试';
+  }
+}
+
+function saveASRConfig() {
+  showToast(engineNames[currentEngine] + ' 配置保存成功','success');
+}
+
+function showToast(msg,type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-'+type;
+  t.innerHTML = '<svg width="16"height="16"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> '+msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+</script>
+</body>
+</html>

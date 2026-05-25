@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文档处理 - LegendAI 管理控制台</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; display:flex; flex-direction:column; }
+a { text-decoration:none; color:inherit; }
+
+/* Header */
+.header { height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; position:fixed; top:0; left:0; right:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+.header-left { display:flex; align-items:center; gap:8px; }
+.header-logo { font-size:18px; font-weight:700; letter-spacing:-0.3px; background:linear-gradient(135deg,var(--primary),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header-logo-sub { font-size:12px; color:var(--text-muted); margin-left:2px; }
+.header-breadcrumb { display:flex; align-items:center; margin-left:32px; gap:6px; font-size:13px; color:var(--text-secondary); }
+.header-breadcrumb span { color:var(--text-muted); }
+.header-breadcrumb .current { color:var(--text-primary); font-weight:500; }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-btn { width:34px; height:34px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:var(--transition); position:relative; }
+.header-btn:hover { background:var(--bg-hover); border-color:var(--primary); }
+.header-btn .badge { position:absolute; top:-4px; right:-4px; width:18px; height:18px; background:#EF4444; color:#fff; font-size:10px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.header-avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; cursor:pointer; }
+
+/* Layout */
+.layout { display:flex; margin-top:var(--header-h); min-height:calc(100vh - var(--header-h)); }
+.sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); flex-shrink:0; overflow-y:auto; padding:12px 0; position:fixed; left:0; top:var(--header-h); bottom:0; }
+.sidebar .nav-group { margin-bottom:4px; }
+.sidebar .nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; padding:8px 16px 4px; letter-spacing:0.5px; }
+.sidebar .nav-item { display:flex; align-items:center; gap:10px; padding:9px 16px; font-size:13px; color:var(--text-secondary); cursor:pointer; transition:var(--transition); border-left:3px solid transparent; position:relative; }
+.sidebar .nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+.sidebar .nav-item.active { background:linear-gradient(90deg,rgba(79,110,247,0.12),rgba(124,77,255,0.06)); color:var(--primary); font-weight:500; border-left-color:var(--primary); }
+.sidebar .nav-item .arrow { margin-left:auto; font-size:10px; transition:var(--transition); }
+.sidebar .nav-sub { padding-left:24px; }
+.sidebar .nav-sub .nav-item { font-size:12px; padding:7px 16px; }
+.main { margin-left:var(--sidebar-w); flex:1; padding:24px; overflow-y:auto; }
+
+/* Components */
+.card { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:var(--glow); border:1px solid var(--border); }
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+.stat-card { padding:18px 20px; display:flex; flex-direction:column; gap:6px; }
+.stat-card .stat-label { font-size:12px; color:var(--text-muted); }
+.stat-card .stat-value { font-size:28px; font-weight:700; color:var(--text-primary); }
+.stat-card .stat-change { font-size:12px; }
+.stat-card .stat-change.up { color:#10B981; }
+.stat-card .stat-change.down { color:#EF4444; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); white-space:nowrap; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; }
+.btn-primary:hover { box-shadow:0 4px 14px rgba(79,110,247,0.35); transform:translateY(-1px); }
+.btn-secondary { background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--bg-hover); border-color:var(--primary); }
+.btn-ghost { background:transparent; color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-hover); color:var(--primary); }
+.btn-danger { background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; }
+.btn-danger:hover { background:#FEE2E2; }
+.btn-sm { padding:4px 10px; font-size:12px; }
+.btn-group { display:flex; gap:8px; }
+.tabs { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:20px; }
+.tab { padding:10px 20px; font-size:13px; font-weight:500; color:var(--text-secondary); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; transition:var(--transition); }
+.tab:hover { color:var(--primary); }
+.tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+.filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+.form-input { padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); outline:none; transition:var(--transition); }
+.form-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-select { padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); outline:none; cursor:pointer; transition:var(--transition); }
+.form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-input.w-search { width:220px; }
+table { width:100%; border-collapse:collapse; }
+thead th { background:#F8FAFC; padding:10px 14px; text-align:left; font-size:12px; font-weight:600; color:var(--text-secondary); border-bottom:1px solid var(--border); }
+tbody td { padding:12px 14px; font-size:13px; color:var(--text-primary); border-bottom:1px solid var(--border); }
+tbody tr:hover { background:var(--bg-hover); }
+.tag { display:inline-flex; align-items:center; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:500; }
+.tag-green { background:#ECFDF5; color:#059669; }
+.tag-blue { background:#EFF6FF; color:#2563EB; }
+.tag-yellow { background:#FFFBEB; color:#D97706; }
+.tag-red { background:#FEF2F2; color:#DC2626; }
+.tag-purple { background:#F5F3FF; color:#7C3AED; }
+.pagination { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:16px 0; }
+.pagination .page-btn { width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; transition:var(--transition); }
+.pagination .page-btn:hover { border-color:var(--primary); color:var(--primary); }
+.pagination .page-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.pagination .page-info { font-size:12px; color:var(--text-muted); }
+.actions-cell { display:flex; gap:4px; }
+.no-data { text-align:center; padding:40px; color:var(--text-muted); font-size:14px; }
+
+/* Toast */
+.toast-container { position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:12px 20px; border-radius:10px; background:var(--bg-card); box-shadow:0 4px 20px rgba(0,0,0,0.15); font-size:13px; display:flex; align-items:center; gap:8px; animation:toastIn 0.3s ease; }
+.toast.success { border-left:3px solid #10B981; }
+.toast.error { border-left:3px solid #EF4444; }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1000; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:0 8px 40px rgba(0,0,0,0.2); width:480px; max-width:90vw; padding:24px; animation:slideUp 0.25s ease; }
+.modal h3 { font-size:16px; margin-bottom:16px; }
+.modal .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+/* Toggle */
+.toggle { width:40px; height:22px; background:#CBD5E1; border-radius:11px; cursor:pointer; position:relative; transition:var(--transition); }
+.toggle.on { background:var(--primary); }
+.toggle::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; background:#fff; border-radius:50%; transition:var(--transition); box-shadow:0 1px 3px rgba(0,0,0,0.15); }
+.toggle.on::after { left:20px; }
+
+/* SVG icons */
+.icon-svg { width:16px; height:16px; flex-shrink:0; }
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .stats-row { grid-template-columns:repeat(2,1fr); }
+  .sidebar { display:none; }
+  .main { margin-left:0; }
+}
+@media (max-width: 640px) {
+  .stats-row { grid-template-columns:1fr; }
+  .filter-bar { flex-direction:column; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    <span class="header-logo">LegendAI</span>
+    <span class="header-logo-sub">管理控制台</span>
+  </div>
+  <div class="header-breadcrumb">
+    <span>LegendAI</span><span>/</span>
+    <span>知识库管理</span><span>/</span>
+    <span class="current">文档处理</span>
+  </div>
+  <div class="header-right">
+    <button class="header-btn" onclick="showToast('您有3条新通知','info')">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span class="badge">3</span>
+    </button>
+    <div class="header-avatar">李</div>
+  </div>
+</header>
+
+<!-- Layout -->
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <!-- Group 1: 智能体知识库管理 -->
+    <div class="nav-group-title">智能体知识库管理</div>
+    <div class="nav-item active" style="font-weight:500;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      文档处理
+      <span class="arrow">▼</span>
+    </div>
+    <div class="nav-sub">
+      <div class="nav-item active">常见问题</div>
+      <div class="nav-item" onclick="location.href='legendai-qa-manage.html'">问答管理</div>
+      <div class="nav-item" onclick="location.href='legendai-local-doc.html'">本地文档上传</div>
+      <div class="nav-item" onclick="location.href='legendai-web-link.html'">网页链接上传</div>
+      <div class="nav-item" onclick="location.href='legendai-media-lib.html'">图片/视频素材库</div>
+    </div>
+    <div class="nav-item" onclick="location.href='legendai-version-record.html'">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      知识库状态管理
+      <span class="arrow">▶</span>
+    </div>
+
+    <!-- Group 2: 智能体配置中心 -->
+    <div class="nav-group-title">智能体配置中心</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      应用配置
+      <span class="arrow">▶</span>
+    </div>
+
+    <!-- Group 3: 场景广场 -->
+    <div class="nav-group-title">场景广场</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      拍照识图
+    </div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">活动配置</div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">投诉配置</div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">地图配置</div>
+
+    <!-- Group 4: 智能体数据运营 -->
+    <div class="nav-group-title">智能体数据运营</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      AI调用统计
+    </div>
+
+    <!-- Group 5: 平台管理 -->
+    <div class="nav-group-title">平台管理</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      账号创建
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main" id="mainContent">
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:20px;">文档处理</h2>
+
+    <!-- Stats Cards -->
+    <div class="stats-row">
+      <div class="card stat-card">
+        <span class="stat-label">文档总数</span>
+        <span class="stat-value">342</span>
+        <span class="stat-change up">▲ 12% 较上周</span>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-label">已处理</span>
+        <span class="stat-value">298</span>
+        <span class="stat-change up">▲ 8% 较上周</span>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-label">处理中</span>
+        <span class="stat-value">28</span>
+        <span class="stat-change" style="color:var(--accent)">● 进行中</span>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-label">待处理</span>
+        <span class="stat-value">16</span>
+        <span class="stat-change down">▼ 3% 较上周</span>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-tab="all" onclick="filterTab('all',this)">全部文档</div>
+      <div class="tab" data-tab="local" onclick="filterTab('local',this)">本地文档</div>
+      <div class="tab" data-tab="web" onclick="filterTab('web',this)">网页链接</div>
+      <div class="tab" data-tab="media" onclick="filterTab('media',this)">图片视频</div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <select class="form-select" id="kbSelect" onchange="applyFilters()">
+        <option value="">全部知识库</option>
+        <option value="景区知识库">景区知识库</option>
+        <option value="产品知识库">产品知识库</option>
+        <option value="售后知识库">售后知识库</option>
+        <option value="运营知识库">运营知识库</option>
+      </select>
+      <select class="form-select" onchange="applyFilters()" id="typeFilter">
+        <option value="">全部类型</option>
+        <option value="pdf">PDF</option>
+        <option value="docx">DOCX</option>
+        <option value="txt">TXT</option>
+        <option value="md">Markdown</option>
+        <option value="xlsx">XLSX</option>
+        <option value="pptx">PPTX</option>
+        <option value="image">图片</option>
+        <option value="video">视频</option>
+      </select>
+      <select class="form-select" onchange="applyFilters()" id="statusFilter">
+        <option value="">全部状态</option>
+        <option value="completed">已完成</option>
+        <option value="processing">处理中</option>
+        <option value="failed">失败</option>
+        <option value="pending">待处理</option>
+      </select>
+      <input type="text" class="form-input w-search" placeholder="搜索文件名..." oninput="applyFilters()" id="searchInput">
+      <button class="btn btn-secondary btn-sm" onclick="resetFilters()">重置</button>
+    </div>
+
+    <!-- Batch Actions -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div class="btn-group">
+        <button class="btn btn-danger btn-sm" onclick="batchDelete()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+          批量删除
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="batchReprocess()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+          批量重新处理
+        </button>
+      </div>
+      <span style="font-size:12px;color:var(--text-muted);" id="resultCount">共 12 条记录</span>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card" style="overflow-x:auto;">
+      <table id="docTable">
+        <thead>
+          <tr>
+            <th style="width:32px;"><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
+            <th>文件名</th>
+            <th>文件类型</th>
+            <th>大小</th>
+            <th>所属知识库</th>
+            <th>处理状态</th>
+            <th>上传时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="docTableBody"></tbody>
+      </table>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// Mock Data
+const mockData = [
+  {id:1,name:'景区常见问题FAQ_v2.3.pdf',type:'pdf',size:'2.4 MB',kb:'景区知识库',status:'completed',time:'2026-05-20 14:30',category:'local'},
+  {id:2,name:'产品功能说明文档.docx',type:'docx',size:'1.8 MB',kb:'产品知识库',status:'completed',time:'2026-05-20 10:15',category:'local'},
+  {id:3,name:'游客投诉处理流程.md',type:'md',size:'256 KB',kb:'售后知识库',status:'completed',time:'2026-05-19 16:42',category:'local'},
+  {id:4,name:'景区导览地图点位.xlsx',type:'xlsx',size:'890 KB',kb:'景区知识库',status:'processing',time:'2026-05-21 09:22',category:'local'},
+  {id:5,name:'智能导览功能介绍.pptx',type:'pptx',size:'5.6 MB',kb:'运营知识库',status:'completed',time:'2026-05-19 08:10',category:'local'},
+  {id:6,name:'https://docs.example.com/guide',type:'link',size:'-',kb:'产品知识库',status:'completed',time:'2026-05-18 11:30',category:'web'},
+  {id:7,name:'景区实景照片合集',type:'image',size:'120 MB',kb:'景区知识库',status:'processing',time:'2026-05-21 08:45',category:'media'},
+  {id:8,name:'产品演示视频.mp4',type:'video',size:'380 MB',kb:'运营知识库',status:'failed',time:'2026-05-17 15:20',category:'media'},
+  {id:9,name:'售后维修手册_v3.txt',type:'txt',size:'512 KB',kb:'售后知识库',status:'pending',time:'2026-05-21 14:55',category:'local'},
+  {id:10,name:'https://blog.example.com/ai',type:'link',size:'-',kb:'运营知识库',status:'completed',time:'2026-05-16 09:00',category:'web'},
+  {id:11,name:'景区讲解脚本_v5.docx',type:'docx',size:'3.2 MB',kb:'景区知识库',status:'completed',time:'2026-05-15 13:40',category:'local'},
+  {id:12,name:'AI助手知识库构建指南.md',type:'md',size:'128 KB',kb:'产品知识库',status:'failed',time:'2026-05-14 17:10',category:'local'}
+];
+
+let currentData = [...mockData];
+let currentPage = 1;
+const pageSize = 8;
+let selectedIds = new Set();
+let currentTab = 'all';
+
+const typeTagMap = {
+  pdf:'tag-red', docx:'tag-blue', md:'tag-purple', txt:'tag-green',
+  xlsx:'tag-green', pptx:'tag-yellow', image:'tag-purple', video:'tag-blue', link:'tag-green'
+};
+const typeLabelMap = {
+  pdf:'PDF', docx:'DOCX', md:'Markdown', txt:'TXT',
+  xlsx:'XLSX', pptx:'PPTX', image:'图片', video:'视频', link:'网页链接'
+};
+
+const statusTagMap = {
+  completed:'tag-green', processing:'tag-yellow', failed:'tag-red', pending:'tag-blue'
+};
+const statusLabelMap = {
+  completed:'已完成', processing:'处理中', failed:'失败', pending:'待处理'
+};
+
+function renderTable() {
+  const start = (currentPage - 1) * pageSize;
+  const pageData = currentData.slice(start, start + pageSize);
+  const tbody = document.getElementById('docTableBody');
+
+  tbody.innerHTML = pageData.map(d => `
+    <tr>
+      <td><input type="checkbox" ${selectedIds.has(d.id)?'checked':''} onchange="toggleSelect(${d.id})"></td>
+      <td>${d.name}</td>
+      <td><span class="tag ${typeTagMap[d.type]}">${typeLabelMap[d.type]}</span></td>
+      <td>${d.size}</td>
+      <td>${d.kb}</td>
+      <td><span class="tag ${statusTagMap[d.status]}">${statusLabelMap[d.status]}</span></td>
+      <td>${d.time}</td>
+      <td class="actions-cell">
+        <button class="btn btn-ghost btn-sm" onclick="viewDoc(${d.id})">查看</button>
+        <button class="btn btn-ghost btn-sm" style="color:#DC2626;" onclick="deleteDoc(${d.id})">删除</button>
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('resultCount').textContent = `共 ${currentData.length} 条记录`;
+  renderPagination();
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(currentData.length / pageSize);
+  const container = document.getElementById('pagination');
+  let html = `<span class="page-info">第 ${currentPage} / ${totalPages} 页</span>`;
+
+  html += `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''} style="opacity:${currentPage===1?0.4:1}">◀</button>`;
+
+  for (let i = 1; i <= totalPages; i++) {
+    if (totalPages <= 7 || i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
+      html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    } else if (i === 2 && currentPage > 3) {
+      html += `<span style="padding:0 4px;color:var(--text-muted);">...</span>`;
+    } else if (i === totalPages - 1 && currentPage < totalPages - 2) {
+      html += `<span style="padding:0 4px;color:var(--text-muted);">...</span>`;
+    }
+  }
+
+  html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''} style="opacity:${currentPage===totalPages||totalPages===0?0.4:1}">▶</button>`;
+  container.innerHTML = html;
+}
+
+function goPage(p) {
+  const totalPages = Math.ceil(currentData.length / pageSize) || 1;
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderTable();
+}
+
+function filterTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentTab = tab;
+  applyFilters();
+}
+
+function applyFilters() {
+  const kb = document.getElementById('kbSelect').value;
+  const type = document.getElementById('typeFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  const search = document.getElementById('searchInput').value.toLowerCase();
+
+  currentData = mockData.filter(d => {
+    if (currentTab === 'local' && !['pdf','docx','md','txt','xlsx','pptx'].includes(d.type)) return false;
+    if (currentTab === 'web' && d.type !== 'link') return false;
+    if (currentTab === 'media' && !['image','video'].includes(d.type)) return false;
+    if (kb && d.kb !== kb) return false;
+    if (type && d.type !== type) return false;
+    if (status && d.status !== status) return false;
+    if (search && !d.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  currentPage = 1;
+  selectedIds.clear();
+  document.getElementById('selectAll').checked = false;
+  renderTable();
+}
+
+function resetFilters() {
+  document.getElementById('kbSelect').value = '';
+  document.getElementById('typeFilter').value = '';
+  document.getElementById('statusFilter').value = '';
+  document.getElementById('searchInput').value = '';
+  currentTab = 'all';
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i === 0));
+  currentData = [...mockData];
+  currentPage = 1;
+  selectedIds.clear();
+  document.getElementById('selectAll').checked = false;
+  renderTable();
+}
+
+function toggleSelect(id) {
+  if (selectedIds.has(id)) selectedIds.delete(id);
+  else selectedIds.add(id);
+  document.getElementById('selectAll').checked = currentData.slice((currentPage-1)*pageSize, currentPage*pageSize).every(d => selectedIds.has(d.id));
+}
+
+function toggleSelectAll() {
+  const checked = document.getElementById('selectAll').checked;
+  const pageData = currentData.slice((currentPage-1)*pageSize, currentPage*pageSize);
+  pageData.forEach(d => {
+    if (checked) selectedIds.add(d.id);
+    else selectedIds.delete(d.id);
+  });
+  renderTable();
+}
+
+function viewDoc(id) {
+  const doc = mockData.find(d => d.id === id);
+  showToast(`查看文档: ${doc ? doc.name : id}`, 'info');
+}
+
+function deleteDoc(id) {
+  const doc = mockData.find(d => d.id === id);
+  const idx = mockData.findIndex(d => d.id === id);
+  if (idx > -1) {
+    mockData.splice(idx, 1);
+    selectedIds.delete(id);
+    showToast(`已删除: ${doc.name}`, 'success');
+    applyFilters();
+  }
+}
+
+function batchDelete() {
+  if (selectedIds.size === 0) return showToast('请先选择文档', 'error');
+  const count = selectedIds.size;
+  for (let i = mockData.length - 1; i >= 0; i--) {
+    if (selectedIds.has(mockData[i].id)) mockData.splice(i, 1);
+  }
+  selectedIds.clear();
+  document.getElementById('selectAll').checked = false;
+  showToast(`已批量删除 ${count} 个文档`, 'success');
+  applyFilters();
+}
+
+function batchReprocess() {
+  if (selectedIds.size === 0) return showToast('请先选择文档', 'error');
+  const count = selectedIds.size;
+  mockData.forEach(d => { if (selectedIds.has(d.id)) d.status = 'processing'; });
+  selectedIds.clear();
+  document.getElementById('selectAll').checked = false;
+  showToast(`已将 ${count} 个文档加入处理队列`, 'success');
+  applyFilters();
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2800);
+}
+
+// Init
+renderTable();
+</script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegendAI - Skills/插件广场</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); display:flex; height:100vh; overflow:hidden; }
+
+/* Header */
+.header { position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--sidebar-border); display:flex; align-items:center; padding:0 20px; z-index:100; }
+.header-logo { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; color:var(--text-primary); }
+.header-actions { margin-left:auto; display:flex; gap:8px; }
+
+/* Sidebar */
+.sidebar { position:fixed; top:var(--header-h); left:0; bottom:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); overflow-y:auto; padding:16px 0; z-index:99; }
+.nav-group { padding:4px 12px; }
+.nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; padding:8px 8px 4px; }
+.nav-item { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:14px; color:var(--text-secondary); transition:var(--transition); margin:2px 0; }
+.nav-item:hover { background:var(--bg-hover); color:var(--primary); }
+.nav-item.active { background:rgba(79,110,247,0.1); color:var(--primary); font-weight:600; }
+.nav-icon { width:18px; height:18px; flex-shrink:0; }
+.sidebar-footer { padding:16px; border-top:1px solid var(--sidebar-border); margin-top:auto; font-size:12px; color:var(--text-muted); }
+.sidebar-footer .status-dot { display:inline-block; width:6px; height:6px; background:#22c55e; border-radius:50%; margin-right:4px; }
+
+/* Main */
+.main { margin-left:var(--sidebar-w); margin-top:var(--header-h); height:calc(100vh - var(--header-h)); overflow-y:auto; display:flex; flex-direction:column; }
+.breadcrumb { padding:12px 20px; font-size:13px; color:var(--text-muted); background:var(--bg-card); border-bottom:1px solid var(--border); }
+.breadcrumb span { color:var(--text-primary); }
+
+/* Content */
+.content { padding:16px 20px; flex:1; }
+
+/* Search & Filters */
+.search-bar { display:flex; gap:12px; margin-bottom:16px; align-items:center; }
+.search-input-wrap { flex:1; position:relative; }
+.search-input-wrap svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); }
+.search-input { width:100%; padding:9px 12px 9px 36px; border:1px solid var(--border); border-radius:10px; font-size:14px; outline:none; transition:var(--transition); font-family:inherit; }
+.search-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.filter-tabs { display:flex; gap:6px; }
+.filter-tab { padding:7px 16px; border-radius:20px; font-size:13px; border:1px solid var(--border); background:var(--bg-card); cursor:pointer; transition:var(--transition); color:var(--text-secondary); white-space:nowrap; }
+.filter-tab:hover { border-color:var(--primary); color:var(--primary); }
+.filter-tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+
+/* Section Tabs */
+.section-tabs { display:flex; border-bottom:1px solid var(--border); margin-bottom:16px; }
+.section-tab { padding:10px 20px; font-size:13px; font-weight:500; color:var(--text-secondary); cursor:pointer; border-bottom:2px solid transparent; transition:var(--transition); }
+.section-tab:hover { color:var(--primary); }
+.section-tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+
+/* Cards Grid */
+.cards-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+
+/* Plugin Card */
+.plugin-card { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); padding:18px; transition:var(--transition); position:relative; cursor:default; }
+.plugin-card:hover { box-shadow:var(--glow); border-color:var(--primary-light); transform:translateY(-2px); }
+.plugin-card-header { display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; }
+.plugin-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; color:#fff; font-weight:700; }
+.plugin-icon.search { background:linear-gradient(135deg, #667eea, #764ba2); }
+.plugin-icon.weather { background:linear-gradient(135deg, #f093fb, #f5576c); }
+.plugin-icon.translate { background:linear-gradient(135deg, #4facfe, #00f2fe); }
+.plugin-icon.code { background:linear-gradient(135deg, #43e97b, #38f9d7); }
+.plugin-icon.image { background:linear-gradient(135deg, #fa709a, #fee140); }
+.plugin-icon.doc { background:linear-gradient(135deg, #a18cd1, #fbc2eb); }
+.plugin-icon.chart { background:linear-gradient(135deg, #fccb90, #d57eeb); }
+.plugin-icon.email { background:linear-gradient(135deg, #89f7fe, #66a6ff); }
+.plugin-info { flex:1; }
+.plugin-name { font-size:15px; font-weight:600; margin-bottom:3px; }
+.plugin-dev { font-size:11px; color:var(--text-muted); }
+.plugin-desc { font-size:12px; color:var(--text-secondary); margin-bottom:12px; line-height:1.5; }
+.plugin-card-footer { display:flex; align-items:center; justify-content:space-between; }
+.plugin-meta { display:flex; gap:16px; font-size:11px; color:var(--text-muted); }
+.plugin-meta span { display:flex; align-items:center; gap:4px; }
+.stars { color:#f59e0b; }
+.plugin-actions { display:flex; gap:6px; }
+.plugin-hover-detail { position:absolute; bottom:18px; right:18px; opacity:0; transition:opacity 0.2s; }
+.plugin-card:hover .plugin-hover-detail { opacity:1; }
+
+/* Tag */
+.tag { display:inline-flex; align-items:center; padding:2px 10px; border-radius:10px; font-size:11px; font-weight:500; }
+.tag-green { background:#e8f5e9; color:#2e7d32; }
+.tag-gray { background:#f1f5f9; color:#64748b; }
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:8px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; transition:var(--transition); white-space:nowrap; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-secondary { background:var(--bg-hover); color:var(--primary); border-color:rgba(79,110,247,0.2); }
+.btn-secondary:hover { background:rgba(79,110,247,0.1); }
+.btn-ghost { background:transparent; color:var(--text-secondary); border-color:var(--border); }
+.btn-ghost:hover { background:var(--bg-hover); }
+.btn-sm { padding:4px 10px; font-size:12px; }
+.btn-outline-primary { background:transparent; color:var(--primary); border-color:var(--primary); }
+.btn-outline-primary:hover { background:var(--bg-hover); }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1000; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); width:90%; max-width:720px; max-height:85vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,0.15); }
+.modal-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-header h3 { font-size:16px; font-weight:600; }
+.modal-body { padding:20px; overflow-y:auto; flex:1; }
+.modal-footer { padding:12px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+.modal-close { background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-muted); padding:4px; line-height:1; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+/* Detail sections */
+.detail-row { display:flex; gap:16px; margin-bottom:16px; }
+.detail-label { font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:4px; text-transform:uppercase; }
+.detail-value { font-size:13px; color:var(--text-primary); }
+.screenshot-placeholder { height:180px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; margin:12px 0; }
+.stat-bar { display:flex; gap:24px; margin:12px 0; }
+.stat-item { text-align:center; }
+.stat-value { font-size:22px; font-weight:700; }
+.stat-label { font-size:11px; color:var(--text-muted); }
+
+/* Form */
+.form-input { width:100%; padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; outline:none; transition:var(--transition); font-family:inherit; }
+.form-input:focus { border-color:var(--primary); }
+.form-group { margin-bottom:12px; }
+.form-group label { display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:4px; }
+
+/* Toast */
+.toast-container { position:fixed; top:70px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:10px 16px; border-radius:8px; font-size:13px; color:#fff; box-shadow:0 4px 16px rgba(0,0,0,0.12); animation:toastIn 0.3s ease; display:flex; align-items:center; gap:8px; max-width:320px; }
+.toast.success { background:#22c55e; }
+.toast.error { background:#ef4444; }
+.toast.info { background:var(--primary); }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:3px; }
+
+/* Empty state */
+.empty-state { text-align:center; padding:60px 20px; color:var(--text-muted); }
+.empty-state svg { margin-bottom:16px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    LegendAI
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="showToast('正在检查插件更新...', 'info')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>检查更新</button>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="nav-group"><div class="nav-group-title">工作台</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>概览仪表盘</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>对话记录</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">智能体管理</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21a8 8 0 008-8H4a8 8 0 008 8z"/></svg>智能体列表</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>模型管理</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">知识库</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>文档管理</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>知识编辑</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">应用配置</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><polyline points="16 17 8 17 8 13"/></svg>流程编排</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>Prompt设计</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>AI效果评测</div>
+    <div class="nav-item active"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>Skills/插件广场</div>
+  </div>
+  <div class="nav-group"><div class="nav-group-title">系统设置</div>
+    <div class="nav-item"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>系统设置</div>
+  </div>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span>系统运行正常</div>
+    <div>v2.4.1 LegendAI Platform</div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="breadcrumb">LegendAI &gt; 智能体配置中心 &gt; <span>Skills/插件广场</span></div>
+  <div class="content">
+    <!-- Search & Filters -->
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="search-input" placeholder="搜索插件..." oninput="renderCards()" id="searchInput" />
+      </div>
+      <div class="filter-tabs">
+        <span class="filter-tab active" data-cat="all" onclick="setFilter('all', this)">全部</span>
+        <span class="filter-tab" data-cat="tool" onclick="setFilter('tool', this)">工具类</span>
+        <span class="filter-tab" data-cat="knowledge" onclick="setFilter('knowledge', this)">知识类</span>
+        <span class="filter-tab" data-cat="creative" onclick="setFilter('creative', this)">创意类</span>
+        <span class="filter-tab" data-cat="efficiency" onclick="setFilter('efficiency', this)">效率类</span>
+      </div>
+    </div>
+
+    <!-- Section Tabs -->
+    <div class="section-tabs">
+      <div class="section-tab active" onclick="switchSection('market', this)">插件市场</div>
+      <div class="section-tab" onclick="switchSection('installed', this)">我的已安装</div>
+    </div>
+
+    <!-- Cards Grid -->
+    <div class="cards-grid" id="cardsGrid"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+      <div>没有找到匹配的插件</div>
+    </div>
+  </div>
+</main>
+
+<!-- Plugin Detail Modal -->
+<div id="detailModal" style="display:none;">
+  <div class="modal-overlay" onclick="closeDetailModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="detailTitle">插件详情</h3>
+        <button class="modal-close" onclick="closeDetailModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-footer" id="detailFooter"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// Plugin data
+const plugins = [
+  { id:'p1', name:'网页搜索', emoji:'🌐', iconClass:'search', cat:'tool', dev:'LegendAI Official', desc:'实时搜索引擎接入，支持多源搜索结果聚合与智能排序。', installs:12580, rating:4.8, version:'v2.1.0', updated:'2026-05-20', installed:false, descFull:'接入 Google/Bing/百度等多搜索引擎，支持自定义搜索源、结果过滤、相关性排序。提供结构化搜索结果输出，支持网页、图片、新闻等多类型搜索。' },
+  { id:'p2', name:'天气查询', emoji:'🌤️', iconClass:'weather', cat:'tool', dev:'WeatherLab', desc:'实时天气数据查询，支持全球城市天气预报与历史数据。', installs:8920, rating:4.6, version:'v1.5.2', updated:'2026-05-18', installed:false, descFull:'支持全球20000+城市实时天气查询，包括温度、湿度、风速、空气质量等指标。提供未来7天天气预报和过去30天历史数据。' },
+  { id:'p3', name:'翻译工具', emoji:'🈯', iconClass:'translate', cat:'tool', dev:'LangBridge', desc:'多语言翻译引擎，支持100+语言互译，AI增强翻译质量。', installs:15600, rating:4.9, version:'v3.2.0', updated:'2026-05-22', installed:true, descFull:'基于大模型的AI翻译引擎，支持100+语言对翻译。支持文本、文档、网页翻译，具备上下文感知和术语一致性保证能力。' },
+  { id:'p4', name:'代码执行', emoji:'💻', iconClass:'code', cat:'tool', dev:'CodeRunner', desc:'安全沙箱代码执行环境，支持 Python/JS/Go 等主流语言。', installs:7230, rating:4.5, version:'v1.8.0', updated:'2026-05-15', installed:false, descFull:'安全隔离的代码执行沙箱，支持 Python、JavaScript、Go、Java 等语言。提供代码格式化、语法检查、性能分析等配套功能。' },
+  { id:'p5', name:'图片生成', emoji:'🎨', iconClass:'image', cat:'creative', dev:'AI Visuals', desc:'AI文生图引擎，支持多种风格的高质量图片生成。', installs:10200, rating:4.7, version:'v2.4.0', updated:'2026-05-21', installed:true, descFull:'基于Stable Diffusion的AI图像生成引擎，支持文生图、图生图、风格迁移。提供20+预设艺术风格，支持自定义分辨率和批量生成。' },
+  { id:'p6', name:'文档解析', emoji:'📄', iconClass:'doc', cat:'knowledge', dev:'DocAI', desc:'智能文档解析工具，支持 PDF/Word/Excel 等多格式提取。', installs:11500, rating:4.8, version:'v2.2.0', updated:'2026-05-19', installed:true, descFull:'支持PDF、Word、Excel、PPT等20+文档格式的智能解析。提取结构化数据、表格、图片，支持OCR识别和版面分析。' },
+  { id:'p7', name:'数据可视化', emoji:'📊', iconClass:'chart', cat:'knowledge', dev:'DataViz', desc:'数据可视化组件库，支持丰富的图表类型和交互效果。', installs:6450, rating:4.4, version:'v1.6.0', updated:'2026-05-10', installed:false, descFull:'提供折线图、柱状图、饼图、散点图、热力图等30+图表类型。支持交互式数据探索、实时数据更新、自定义主题样式。' },
+  { id:'p8', name:'邮件助手', emoji:'📧', iconClass:'email', cat:'efficiency', dev:'MailBot', desc:'智能邮件管理，自动分类、摘要生成、智能回复建议。', installs:8900, rating:4.6, version:'v1.9.1', updated:'2026-05-23', installed:false, descFull:'AI驱动的邮件管理助手，支持邮件自动分类、优先级标记、内容摘要生成。提供智能回复建议、定时发送、邮件模板等功能。' }
+];
+
+let currentFilter = 'all';
+let currentSection = 'market';
+
+function starRating(rating) {
+  const full = Math.floor(rating);
+  const half = rating % 1 >= 0.5 ? 1 : 0;
+  let html = '';
+  for (let i = 0; i < full; i++) html += '★';
+  if (half) html += '☆';
+  for (let i = full + half; i < 5; i++) html += '☆';
+  return html;
+}
+
+function renderCards() {
+  const grid = document.getElementById('cardsGrid');
+  const empty = document.getElementById('emptyState');
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  
+  let list = currentSection === 'installed' ? plugins.filter(p => p.installed) : [...plugins];
+  
+  if (currentFilter !== 'all') {
+    list = list.filter(p => p.cat === currentFilter);
+  }
+  
+  if (query) {
+    list = list.filter(p => p.name.toLowerCase().includes(query) || p.desc.toLowerCase().includes(query) || p.dev.toLowerCase().includes(query));
+  }
+  
+  if (list.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  
+  grid.innerHTML = list.map(p => `
+    <div class="plugin-card">
+      <div class="plugin-card-header">
+        <div class="plugin-icon ${p.iconClass}">${p.emoji}</div>
+        <div class="plugin-info">
+          <div class="plugin-name">${p.name}</div>
+          <div class="plugin-dev">${p.dev}</div>
+        </div>
+      </div>
+      <div class="plugin-desc">${p.desc}</div>
+      <div class="plugin-card-footer">
+        <div class="plugin-meta">
+          <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>${(p.installs/1000).toFixed(1)}k</span>
+          <span class="stars">${starRating(p.rating)} ${p.rating}</span>
+          <span>${p.installed ? '<span class="tag tag-green">已安装</span>' : '<span class="tag tag-gray">未安装</span>'}</span>
+        </div>
+        <div class="plugin-actions">
+          <button class="btn btn-sm ${p.installed ? 'btn-ghost' : 'btn-outline-primary'}" onclick="${p.installed ? `uninstallPlugin('${p.id}')` : `installPlugin('${p.id}')`}" style="font-size:11px;">
+            ${p.installed ? '卸载' : '安装'}
+          </button>
+        </div>
+      </div>
+      <div class="plugin-hover-detail">
+        <button class="btn btn-sm btn-secondary" onclick="openDetail('${p.id}')">详情</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function setFilter(cat, el) {
+  currentFilter = cat;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderCards();
+}
+
+function switchSection(section, el) {
+  currentSection = section;
+  document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderCards();
+}
+
+function installPlugin(id) {
+  const p = plugins.find(p => p.id === id);
+  if (p) { p.installed = true; renderCards(); showToast(p.name + ' 安装成功！', 'success'); }
+}
+function uninstallPlugin(id) {
+  if (!confirm('确定卸载该插件？')) return;
+  const p = plugins.find(p => p.id === id);
+  if (p) { p.installed = false; renderCards(); showToast(p.name + ' 已卸载', 'info'); }
+}
+
+function openDetail(id) {
+  const p = plugins.find(p => p.id === id);
+  if (!p) return;
+  document.getElementById('detailModal').style.display = 'block';
+  document.getElementById('detailTitle').textContent = '插件详情 - ' + p.name;
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-row">
+      <div class="plugin-icon ${p.iconClass}" style="width:64px;height:64px;font-size:28px;">${p.emoji}</div>
+      <div>
+        <div style="font-size:18px;font-weight:600;">${p.name}</div>
+        <div style="font-size:13px;color:var(--text-muted);">${p.dev} · ${p.version}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">更新时间: ${p.updated}</div>
+      </div>
+    </div>
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:16px;">${p.descFull}</div>
+    
+    <div class="screenshot-placeholder" style="background:linear-gradient(135deg, ${getIconColors(p.iconClass)});">
+      功能预览截图区域
+    </div>
+    
+    <div class="stat-bar">
+      <div class="stat-item"><div class="stat-value">${(p.installs/1000).toFixed(1)}k</div><div class="stat-label">安装量</div></div>
+      <div class="stat-item"><div class="stat-value">${p.rating}</div><div class="stat-label">评分</div></div>
+      <div class="stat-item"><div class="stat-value">${p.version}</div><div class="stat-label">版本</div></div>
+    </div>
+    
+    <div class="form-group">
+      <label>API Key 配置</label>
+      <input class="form-input" placeholder="输入API Key（可选）" type="password" />
+    </div>
+    <div class="form-group">
+      <label>启用状态</label>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" ${p.installed ? 'checked' : ''} style="accent-color:var(--primary);" onchange="toggleInstall('${p.id}', this.checked)" />
+          <span style="font-size:13px;">${p.installed ? '已启用' : '未启用'}</span>
+        </label>
+      </div>
+    </div>
+  `;
+  document.getElementById('detailFooter').innerHTML = `
+    <button class="btn btn-ghost" onclick="closeDetailModal()">关闭</button>
+    <button class="btn ${p.installed ? 'btn-ghost' : 'btn-primary'}" onclick="${p.installed ? `uninstallPlugin('${p.id}');closeDetailModal();` : `installPlugin('${p.id}');closeDetailModal();`}">
+      ${p.installed ? '卸载插件' : '安装插件'}
+    </button>
+  `;
+}
+
+function getIconColors(cls) {
+  const map = { search:'#667eea, #764ba2', weather:'#f093fb, #f5576c', translate:'#4facfe, #00f2fe', code:'#43e97b, #38f9d7', image:'#fa709a, #fee140', doc:'#a18cd1, #fbc2eb', chart:'#fccb90, #d57eeb', email:'#89f7fe, #66a6ff' };
+  return map[cls] || '#4F6EF7, #7C4DFF';
+}
+
+function toggleInstall(id, checked) {
+  const p = plugins.find(p => p.id === id);
+  if (p) {
+    p.installed = checked;
+    showToast(p.name + (checked ? ' 已启用' : ' 已停用'), 'info');
+  }
+}
+
+function closeDetailModal() {
+  document.getElementById('detailModal').style.display = 'none';
+  renderCards();
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+// Init
+renderCards();
+</script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投诉建议处理状态 - LegendAI 管理后台</title>
+<style>
+:root {
+  --primary: #4F6EF7; --primary-dark: #3D5BD6; --primary-light: #5B7BF9;
+  --accent: #00B8D9; --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5; --bg-card: #FFFFFF; --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF; --sidebar-border: #E8ECF1; --header-bg: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #5A6B85; --text-muted: #94A3B8;
+  --border: #E2E8F0; --card-radius: 12px; --sidebar-w: 240px; --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); font-size:14px; line-height:1.6; }
+a { color:var(--primary); text-decoration:none; }
+
+/* Header */
+.header { position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; z-index:100; }
+.header-logo { display:flex; align-items:center; gap:10px; }
+.header-logo-text { font-size:17px; font-weight:700; background:linear-gradient(135deg,var(--primary),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent2)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; font-weight:600; }
+
+/* Sidebar */
+.sidebar { position:fixed; top:var(--header-h); left:0; bottom:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); overflow-y:auto; z-index:90; display:flex; flex-direction:column; }
+.sidebar-nav { flex:1; padding:12px 0; }
+.nav-group { margin-bottom:4px; }
+.nav-group-title { padding:8px 20px 4px; font-size:12px; color:var(--text-muted); font-weight:500; text-transform:uppercase; letter-spacing:0.5px; }
+.nav-item { display:flex; align-items:center; gap:8px; padding:9px 20px; color:var(--text-secondary); cursor:pointer; transition:var(--transition); font-size:13.5px; border-left:3px solid transparent; }
+.nav-item:hover { background:var(--bg-hover); color:var(--primary); }
+.nav-item.active { background:rgba(79,110,247,0.08); color:var(--primary); border-left-color:var(--primary); font-weight:600; }
+.nav-item svg { width:18px; height:18px; flex-shrink:0; opacity:0.7; }
+.nav-item.active svg { opacity:1; }
+.nav-sub { padding-left:16px; }
+.sidebar-footer { padding:12px 20px; border-top:1px solid var(--border); font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:6px; }
+
+/* Main */
+.main { margin-left:var(--sidebar-w); margin-top:var(--header-h); padding:20px 24px; min-height:calc(100vh - var(--header-h)); }
+.breadcrumb { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-muted); margin-bottom:16px; }
+.breadcrumb a { color:var(--text-secondary); }
+.breadcrumb a:hover { color:var(--primary); }
+.breadcrumb .sep { color:var(--text-muted); }
+
+/* Stats */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+.stat-card { background:var(--bg-card); border-radius:var(--card-radius); padding:18px 20px; box-shadow:var(--glow); border:1px solid var(--border); }
+.stat-card .label { font-size:13px; color:var(--text-secondary); margin-bottom:6px; }
+.stat-card .value { font-size:26px; font-weight:700; }
+.stat-card .value.yellow { color:#F59E0B; }
+.stat-card .value.blue { color:var(--primary); }
+.stat-card .value.green { color:#10B981; }
+.stat-card .value.purple { color:var(--accent2); }
+
+/* Filters */
+.filter-bar { display:flex; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+.filter-bar .form-select, .filter-bar .form-input { padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:#fff; color:var(--text-primary); outline:none; transition:var(--transition); }
+.filter-bar .form-select:focus, .filter-bar .form-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+
+/* Kanban */
+.kanban { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.kanban-col { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:var(--glow); border:1px solid var(--border); display:flex; flex-direction:column; max-height:calc(100vh - 280px); }
+.kanban-header { padding:14px 16px; font-weight:600; font-size:14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); flex-shrink:0; }
+.kanban-header .count { font-size:12px; color:#fff; padding:2px 8px; border-radius:10px; }
+.kanban-header.yellow { color:#92400E; background:#FEF3C7; }
+.kanban-header.yellow .count { background:#F59E0B; }
+.kanban-header.blue { color:#1E40AF; background:#DBEAFE; }
+.kanban-header.blue .count { background:var(--primary); }
+.kanban-header.green { color:#065F46; background:#D1FAE5; }
+.kanban-header.green .count { background:#10B981; }
+.kanban-body { padding:12px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px; }
+
+/* Card */
+.kanban-card { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; transition:var(--transition); }
+.kanban-card:hover { box-shadow:0 4px 16px rgba(0,0,0,0.1); transform:translateY(-1px); }
+.kanban-card .card-title { font-size:13.5px; font-weight:600; margin-bottom:8px; line-height:1.5; }
+.kanban-card .card-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+.kanban-card .card-user { font-size:12px; color:var(--text-secondary); display:flex; align-items:center; gap:4px; }
+.kanban-card .card-time { font-size:11.5px; color:var(--text-muted); margin-top:4px; }
+
+/* Tags */
+.tag { display:inline-flex; align-items:center; padding:2px 10px; border-radius:6px; font-size:12px; font-weight:500; }
+.tag-complaint { background:#FEE2E2; color:#DC2626; }
+.tag-suggestion { background:#DBEAFE; color:#2563EB; }
+.tag-high { background:#FEF3C7; color:#D97706; }
+.tag-medium { background:#F0F9FF; color:#0284C7; }
+.tag-low { background:#F0FDF4; color:#16A34A; }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:200; display:none; align-items:center; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal { background:#fff; border-radius:16px; width:560px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.2); }
+.modal-header { padding:20px 24px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-header h3 { font-size:16px; font-weight:700; }
+.modal-close { width:32px; height:32px; border:none; background:var(--bg-dark); border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:var(--transition); }
+.modal-close:hover { background:#E2E8F0; }
+.modal-body { padding:20px 24px; }
+.modal-footer { padding:16px 24px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+
+/* Buttons */
+.btn { padding:8px 18px; border:none; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; transition:var(--transition); display:inline-flex; align-items:center; gap:6px; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; }
+.btn-primary:hover { opacity:0.9; transform:translateY(-1px); }
+.btn-secondary { background:#fff; border:1px solid var(--border); color:var(--text-primary); }
+.btn-secondary:hover { background:var(--bg-dark); }
+.btn-ghost { background:transparent; color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-dark); }
+.btn-danger { background:#FEE2E2; color:#DC2626; }
+.btn-danger:hover { background:#FECACA; }
+.btn-sm { padding:5px 12px; font-size:12px; }
+
+/* Form */
+.form-group { margin-bottom:16px; }
+.form-label { display:block; font-size:13px; font-weight:500; color:var(--text-secondary); margin-bottom:6px; }
+.form-input, .form-select, .form-textarea { width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; font-family:inherit; outline:none; transition:var(--transition); color:var(--text-primary); }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-textarea { resize:vertical; min-height:80px; }
+
+/* Toast */
+.toast-container { position:fixed; top:70px; right:20px; z-index:300; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:12px 20px; border-radius:10px; font-size:13px; color:#fff; box-shadow:0 4px 16px rgba(0,0,0,0.15); animation:slideIn 0.3s ease; }
+.toast-success { background:#10B981; }
+.toast-error { background:#EF4444; }
+@keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/><path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/><circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/><defs><linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient><linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient></defs></svg>
+    <span class="header-logo-text">LegendAI</span>
+  </div>
+  <div class="header-right">
+    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+    <div class="header-avatar">管</div>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="sidebar-nav">
+    <div class="nav-group">
+      <div class="nav-group-title">概览</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>控制台</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">场景广场</div>
+      <div class="nav-item nav-sub active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        投诉建议管理
+        <svg style="margin-left:auto;width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="nav-item nav-sub" style="padding-left:44px">投诉建议列表</div>
+      <div class="nav-item nav-sub" style="padding-left:44px"><strong>投诉建议处理状态</strong></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">智能导览</div>
+      <div class="nav-item nav-sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>地图配置</div>
+      <div class="nav-item nav-sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>讲解点位配置</div>
+      <div class="nav-item nav-sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10A15.3 15.3 0 0112 2z"/></svg>附近点位配置</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">智能体管理</div>
+      <div class="nav-item nav-sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>智能体列表</div>
+      <div class="nav-item nav-sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>智能体配置</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title">系统设置</div>
+      <div class="nav-item nav-sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>系统设置</div>
+      <div class="nav-item nav-sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>退出登录</div>
+    </div>
+  </div>
+  <div class="sidebar-footer"><span style="font-size:10px">🟢</span> 系统运行正常 <span style="margin-left:auto">v2.4.1</span></div>
+</div>
+
+<!-- Main Content -->
+<div class="main">
+  <div class="breadcrumb">
+    <a href="#">LegendAI</a><span class="sep">/</span>
+    <a href="#">场景广场</a><span class="sep">/</span>
+    <span style="color:var(--text-primary)">投诉建议处理状态</span>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card"><div class="label">待处理</div><div class="value yellow">12</div></div>
+    <div class="stat-card"><div class="label">今日处理</div><div class="value blue">8</div></div>
+    <div class="stat-card"><div class="label">平均处理时长</div><div class="value green">2.4h</div></div>
+    <div class="stat-card"><div class="label">满意度评分</div><div class="value purple">4.6</div></div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <select class="form-select" id="filterType">
+      <option value="">全部类型</option>
+      <option value="complaint">投诉</option>
+      <option value="suggestion">建议</option>
+    </select>
+    <select class="form-select" id="filterPriority">
+      <option value="">全部优先级</option>
+      <option value="high">高</option>
+      <option value="medium">中</option>
+      <option value="low">低</option>
+    </select>
+  </div>
+
+  <!-- Kanban -->
+  <div class="kanban">
+    <div class="kanban-col" data-status="pending">
+      <div class="kanban-header yellow">待处理 <span class="count" id="countPending">5</span></div>
+      <div class="kanban-body" id="kanbanPending"></div>
+    </div>
+    <div class="kanban-col" data-status="processing">
+      <div class="kanban-header blue">处理中 <span class="count" id="countProcessing">3</span></div>
+      <div class="kanban-body" id="kanbanProcessing"></div>
+    </div>
+    <div class="kanban-col" data-status="done">
+      <div class="kanban-header green">已完成 <span class="count" id="countDone">4</span></div>
+      <div class="kanban-body" id="kanbanDone"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">处理投诉/建议</h3>
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px" id="modalTags"></div>
+      <div class="form-group">
+        <div class="form-label">内容详情</div>
+        <div id="modalContent" style="padding:12px;background:var(--bg-dark);border-radius:8px;font-size:13px;line-height:1.7;color:var(--text-secondary)"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">提交人</label>
+        <input class="form-input" id="modalUser" readonly>
+      </div>
+      <div class="form-group">
+        <label class="form-label">处理人分配</label>
+        <select class="form-select" id="modalAssignee">
+          <option value="">请选择处理人</option>
+          <option value="张明">张明</option>
+          <option value="李婷">李婷</option>
+          <option value="王磊">王磊</option>
+          <option value="赵芳">赵芳</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">处理说明</label>
+        <textarea class="form-textarea" id="modalNote" placeholder="请输入处理说明..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="changeStatus('pending')">移至待处理</button>
+      <button class="btn btn-primary" onclick="changeStatus('processing')">移至处理中</button>
+      <button class="btn btn-primary" style="background:linear-gradient(135deg,#10B981,#059669)" onclick="changeStatus('done')">标记完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const data = [
+  {id:1,title:"导览语音播报经常中断",type:"complaint",priority:"high",user:"游客A",time:"2小时前",status:"pending",content:"在使用博物馆导览功能时，语音讲解经常在播放到一半时自动中断，需要重新点击才能继续，影响参观体验。"},
+  {id:2,title:"建议增加夜间模式",type:"suggestion",priority:"medium",user:"游客B",time:"3小时前",status:"pending",content:"App 界面在夜间使用时比较刺眼，建议增加深色/夜间模式选项，保护视力。"},
+  {id:3,title:"地图定位偏差较大",type:"complaint",priority:"high",user:"游客C",time:"4小时前",status:"pending",content:"在室内使用地图导航时，位置显示偏差达到10米以上，经常指向错误的展馆方向。"},
+  {id:4,title:"希望增加英文讲解",type:"suggestion",priority:"medium",user:"游客D",time:"5小时前",status:"pending",content:"目前只有中文讲解，作为外国游客无法使用导览功能，希望增加英文或其他语种的讲解。"},
+  {id:5,title:"搜索功能响应慢",type:"complaint",priority:"low",user:"游客E",time:"6小时前",status:"pending",content:"在搜索展品或区域时，搜索结果加载需要3-5秒，体验不够流畅。"},
+  {id:6,title:"图片加载失败问题",type:"complaint",priority:"medium",user:"游客F",time:"1小时前",status:"processing",content:"展品详情页的图片经常加载失败，显示空白或错误图标，需要多次刷新。"},
+  {id:7,title:"建议增加收藏功能",type:"suggestion",priority:"low",user:"游客G",time:"2小时前",status:"processing",content:"希望可以收藏喜欢的展品或讲解点位，方便下次参观时快速查看。"},
+  {id:8,title:"AR 功能闪退",type:"complaint",priority:"high",user:"游客H",time:"30分钟前",status:"processing",content:"使用 AR 扫描展品功能时，应用会随机闪退，尤其在展品较多的大厅更为严重。"},
+  {id:9,title:"讲解内容错误",type:"complaint",priority:"high",user:"管理员甲",time:"昨天",status:"done",content:"青铜器展厅中关于"后母戊鼎"的介绍文字有几处与官方说明不符，已修正。"},
+  {id:10,title:"建议优化推荐算法",type:"suggestion",priority:"medium",user:"游客I",time:"昨天",status:"done",content:"智能推荐功能推荐的内容与实际兴趣不太匹配，建议引入用户偏好设置。"},
+  {id:11,title:"音频音量不稳定",type:"complaint",priority:"medium",user:"游客J",time:"前天",status:"done",content:"不同点位的讲解音频音量差异较大，有些很轻有些很响，已统一调整音量。"},
+  {id:12,title:"建议增加无障碍导览",type:"suggestion",priority:"low",user:"游客K",time:"3天前",status:"done",content:"为视障和听障人士提供触觉导览和文字导览模式，提升无障碍体验。"}
+];
+
+let currentCard = null;
+
+function getTypeTag(type) {
+  return type === 'complaint' ? '<span class="tag tag-complaint">投诉</span>' : '<span class="tag tag-suggestion">建议</span>';
+}
+function getPriorityTag(p) {
+  const m = {high:'<span class="tag tag-high">高</span>',medium:'<span class="tag tag-medium">中</span>',low:'<span class="tag tag-low">低</span>'};
+  return m[p]||'';
+}
+function renderCard(item) {
+  return `<div class="kanban-card" data-id="${item.id}" onclick="openModal(${item.id})">
+    <div class="card-title">${item.title}</div>
+    <div class="card-meta">${getTypeTag(item.type)} ${getPriorityTag(item.priority)}</div>
+    <div class="card-user"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${item.user}</div>
+    <div class="card-time">${item.time}</div>
+  </div>`;
+}
+
+function renderKanban() {
+  const ft = document.getElementById('filterType').value;
+  const fp = document.getElementById('filterPriority').value;
+  const filtered = data.filter(d => (!ft || d.type === ft) && (!fp || d.priority === fp));
+  const pending = filtered.filter(d => d.status === 'pending');
+  const processing = filtered.filter(d => d.status === 'processing');
+  const done = filtered.filter(d => d.status === 'done');
+  document.getElementById('kanbanPending').innerHTML = pending.map(renderCard).join('');
+  document.getElementById('kanbanProcessing').innerHTML = processing.map(renderCard).join('');
+  document.getElementById('kanbanDone').innerHTML = done.map(renderCard).join('');
+  document.getElementById('countPending').textContent = pending.length;
+  document.getElementById('countProcessing').textContent = processing.length;
+  document.getElementById('countDone').textContent = done.length;
+}
+
+function openModal(id) {
+  const item = data.find(d => d.id === id);
+  if (!item) return;
+  currentCard = item;
+  document.getElementById('modalTitle').textContent = item.title;
+  document.getElementById('modalTags').innerHTML = getTypeTag(item.type) + ' ' + getPriorityTag(item.priority);
+  document.getElementById('modalContent').textContent = item.content;
+  document.getElementById('modalUser').value = item.user;
+  document.getElementById('modalAssignee').value = '';
+  document.getElementById('modalNote').value = '';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  currentCard = null;
+}
+
+function changeStatus(status) {
+  if (!currentCard) return;
+  const assignee = document.getElementById('modalAssignee').value;
+  const note = document.getElementById('modalNote').value;
+  currentCard.status = status;
+  closeModal();
+  renderKanban();
+  const labels = {pending:'待处理',processing:'处理中',done:'已完成'};
+  showToast(`已移至「${labels[status]}」${assignee ? '，分配给 ' + assignee : ''}`);
+}
+
+function showToast(msg) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-success';
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+document.getElementById('filterType').addEventListener('change', renderKanban);
+document.getElementById('filterPriority').addEventListener('change', renderKanban);
+document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+renderKanban();
+</script>
+</body>
+</html>

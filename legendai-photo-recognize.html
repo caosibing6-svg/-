@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拍照识图 - LegendAI</title>
+<style>
+:root {
+  --primary: #4F6EF7; --primary-dark: #3D5BD6; --primary-light: #5B7BF9;
+  --accent: #00B8D9; --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5; --bg-card: #FFFFFF; --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF; --sidebar-border: #E8ECF1; --header-bg: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #5A6B85; --text-muted: #94A3B8;
+  --border: #E2E8F0; --card-radius: 12px; --sidebar-w: 240px; --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+  --tag-green-bg: #E6F9E8; --tag-green-tx: #2E7D32;
+  --tag-blue-bg: #E3F0FF; --tag-blue-tx: #1A5FA8;
+  --tag-yellow-bg: #FFF8E1; --tag-yellow-tx: #B85C00;
+  --tag-red-bg: #FFEBEE; --tag-red-tx: #C62828;
+  --tag-muted-bg: #F1F5F9; --tag-muted-tx: #64748B;
+  --danger: #EF4444; --success: #22C55E; --warning: #F59E0B;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; }
+.header { position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+.header .logo { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; color:var(--text-primary); }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-right .avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent2)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+.sidebar { position:fixed; top:var(--header-h); left:0; bottom:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); overflow-y:auto; padding:16px 12px; z-index:99; }
+.sidebar .nav-group { margin-bottom:6px; }
+.sidebar .nav-group-title { font-size:11px; text-transform:uppercase; color:var(--text-muted); padding:8px 12px 6px; letter-spacing:0.5px; font-weight:600; }
+.sidebar .nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; cursor:pointer; color:var(--text-secondary); font-size:14px; transition:var(--transition); margin-bottom:2px; }
+.sidebar .nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+.sidebar .nav-item.active { background:var(--bg-hover); color:var(--primary); font-weight:600; }
+.sidebar .nav-item.active svg path, .sidebar .nav-item.active svg rect, .sidebar .nav-item.active svg circle { stroke:var(--primary); }
+.sidebar .nav-item svg { width:18px; height:18px; flex-shrink:0; }
+.sidebar .nav-item svg path, .sidebar .nav-item svg rect, .sidebar .nav-item svg circle { stroke:var(--text-muted); stroke-width:1.5; fill:none; }
+.sidebar-footer { border-top:1px solid var(--sidebar-border); padding:14px 12px; margin-top:auto; }
+.sidebar-footer .status-dot { width:8px; height:8px; border-radius:50%; background:var(--success); display:inline-block; margin-right:6px; }
+.sidebar-footer .status-text { font-size:12px; color:var(--text-muted); }
+.main { margin-left:var(--sidebar-w); padding-top:var(--header-h); min-height:100vh; }
+.main-content { padding:24px; }
+.breadcrumb { font-size:13px; color:var(--text-muted); margin-bottom:16px; }
+.breadcrumb span { color:var(--text-secondary); }
+.page-title { font-size:22px; font-weight:700; margin-bottom:24px; color:var(--text-primary); }
+.card { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); box-shadow:var(--glow); margin-bottom:20px; }
+.card-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.card-header h3 { font-size:15px; font-weight:600; }
+.card-body { padding:20px; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:8px 18px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); text-decoration:none; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; box-shadow:0 2px 8px rgba(79,110,247,0.3); }
+.btn-primary:hover { box-shadow:0 4px 14px rgba(79,110,247,0.45); transform:translateY(-1px); }
+.btn-secondary { background:var(--bg-card); color:var(--text-secondary); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--bg-hover); }
+.btn-ghost { background:transparent; color:var(--primary); }
+.btn-ghost:hover { background:var(--bg-hover); }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-danger:hover { opacity:0.9; }
+.tag { display:inline-flex; align-items:center; padding:3px 10px; border-radius:6px; font-size:12px; font-weight:500; }
+.tag-green { background:var(--tag-green-bg); color:var(--tag-green-tx); }
+.tag-blue { background:var(--tag-blue-bg); color:var(--tag-blue-tx); }
+.tag-yellow { background:var(--tag-yellow-bg); color:var(--tag-yellow-tx); }
+.tag-red { background:var(--tag-red-bg); color:var(--tag-red-tx); }
+.tag-muted { background:var(--tag-muted-bg); color:var(--tag-muted-tx); }
+.form-input, .form-select, .form-textarea { width:100%; padding:9px 14px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); transition:var(--transition); font-family:inherit; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-textarea { resize:vertical; min-height:80px; }
+.form-select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2394A3B8' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:32px; cursor:pointer; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:13px; font-weight:500; color:var(--text-secondary); margin-bottom:6px; }
+table { width:100%; border-collapse:collapse; }
+table th { text-align:left; padding:12px 16px; font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; border-bottom:2px solid var(--border); background:var(--bg-card); }
+table td { padding:12px 16px; font-size:13px; border-bottom:1px solid var(--border); color:var(--text-primary); }
+table tbody tr { transition:var(--transition); }
+table tbody tr:hover { background:var(--bg-hover); }
+.img-thumb { width:48px; height:48px; border-radius:8px; object-fit:cover; background:linear-gradient(135deg,#E8ECF1,#F0F2F5); }
+.progress-bar { height:6px; border-radius:3px; background:var(--border); overflow:hidden; }
+.progress-bar .fill { height:100%; border-radius:3px; transition:width 0.5s; }
+.progress-bar .fill.high { background:var(--success); }
+.progress-bar .fill.medium { background:var(--warning); }
+.progress-bar .fill.low { background:var(--danger); }
+.upload-zone { border:2px dashed var(--border); border-radius:var(--card-radius); padding:60px 40px; text-align:center; cursor:pointer; transition:var(--transition); background:linear-gradient(135deg,#F8FAFC,#EEF2FF); }
+.upload-zone:hover { border-color:var(--primary); background:linear-gradient(135deg,#EEF2FF,#F0F2FF); }
+.upload-zone .upload-icon { width:64px; height:64px; margin:0 auto 16px; background:linear-gradient(135deg,var(--primary),var(--accent2)); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.upload-zone .upload-text { font-size:15px; color:var(--text-secondary); margin-bottom:8px; }
+.upload-zone .upload-hint { font-size:12px; color:var(--text-muted); }
+.result-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.recognize-types { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.recognize-result-item { display:flex; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
+.recognize-result-item:last-child { border-bottom:none; }
+.result-info { flex:1; margin-left:12px; }
+.result-name { font-size:14px; font-weight:600; }
+.result-category { font-size:12px; color:var(--text-muted); }
+.result-confidence { font-size:12px; color:var(--text-secondary); margin-top:4px; }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:200; display:flex; align-items:center; justify-content:center; }
+.modal-overlay.hidden { display:none; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); width:90%; max-width:560px; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.15); }
+.modal-header { padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-header h3 { font-size:16px; font-weight:600; }
+.modal-body { padding:20px; }
+.modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+.toast { position:fixed; top:20px; right:20px; padding:12px 24px; border-radius:8px; color:#fff; font-size:13px; font-weight:500; z-index:300; transition:var(--transition); opacity:0; transform:translateY(-20px); pointer-events:none; }
+.toast.show { opacity:1; transform:translateY(0); }
+.toast.success { background:var(--success); }
+.toast.error { background:var(--danger); }
+.recognizing-animation { text-align:center; padding:40px 0; }
+.recognizing-animation .spinner { width:48px; height:48px; border:3px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 16px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.recognizing-text { font-size:14px; color:var(--text-secondary); }
+.recognizing-text .dots::after { content:''; animation:dots 1.5s steps(4,end) infinite; }
+@keyframes dots { 0%{content:'';} 25%{content:'.';} 50%{content:'..';} 75%{content:'...';} 100%{content:'';} }
+.action-btns { display:flex; gap:8px; }
+.empty-state { text-align:center; padding:40px; color:var(--text-muted); }
+.recognition-status { display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+.recognition-status .dot { width:8px; height:8px; border-radius:50%; }
+.recognition-status .dot.active { background:var(--success); animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+.preview-area { width:100%; min-height:280px; border-radius:var(--card-radius); display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+.preview-placeholder { background:linear-gradient(135deg,#667EEA,#764BA2,#F093FB,#F5576C,#4FACFE); background-size:400% 400%; animation:gradient-shift 6s ease infinite; }
+@keyframes gradient-shift { 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
+.preview-placeholder .placeholder-text { color:#fff; font-size:16px; font-weight:500; text-shadow:0 2px 8px rgba(0,0,0,0.2); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#hlg1)" opacity="0.9"/><path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#hlg2)" opacity="0.7"/><circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/><defs><linearGradient id="hlg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient><linearGradient id="hlg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient></defs></svg>
+    <span>LegendAI</span>
+  </div>
+  <div class="header-right">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M15 6.67c-.43-2.46-2.58-4.34-5.17-4.34A5.34 5.34 0 004.5 7.67c0 1.08.65 2.07 1.67 2.5v.5a3.33 3.33 0 00-2.5 3.17V15a.83.83 0 101.66 0v-1.16c0-.92.75-1.67 1.67-1.67h4.17c.92 0 1.67.75 1.67 1.67V15a.83.83 0 101.66 0v-1.16c0-1.42-.95-2.63-2.25-3.09v-.53c.7-.4 1.21-1.08 1.38-1.88h.2a.83.83 0 100-1.67H15zM6.17 7.67a3.67 3.67 0 017.33 0v.83H6.17v-.83z" fill="#94A3B8"/></svg>
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><ellipse cx="10" cy="14.5" rx="7.5" ry="3.5" fill="#E2E8F0"/><circle cx="10" cy="7" r="4" fill="#94A3B8"/></svg>
+    <div class="avatar">王</div>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-group">
+    <div class="nav-group-title">控制台</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>工作台</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">数据管理</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h10"/></svg>用户列表</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="6" y1="12" x2="12" y2="12"/></svg>内容管理</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">场景广场</div>
+    <div class="nav-item active"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2.5"/></svg>拍照识图</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="10" cy="10" r="2"/></svg>活动配置</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><path d="M4 4h12v4H4zM4 10h12v4H4zM4 16h12v-2H4z"/></svg>投票配置</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h10"/></svg>投诉建议管理</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">系统设置</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5.05 5.05l1.41 1.41M13.54 13.54l1.41 1.41M5.05 14.95l1.41-1.41M13.54 6.46l1.41-1.41"/></svg>系统配置</div>
+  </div>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span><span class="status-text">系统运行正常</span></div>
+    <div class="status-text" style="margin-top:4px;">v2.4.1</div>
+  </div>
+</aside>
+
+<main class="main">
+<div class="main-content">
+  <div class="breadcrumb">LegendAI &gt; <span>场景广场</span> &gt; <span>拍照识图</span></div>
+  <div class="page-title">拍照识图</div>
+
+  <div class="result-grid">
+    <div class="card">
+      <div class="card-header"><h3>图片上传/拍摄</h3></div>
+      <div class="card-body">
+        <div id="previewArea" class="preview-area preview-placeholder" onclick="document.getElementById('fileInput').click()">
+          <div id="previewContent" class="upload-zone" style="background:none;border:none;padding:40px;">
+            <div class="upload-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="upload-text">点击或拖拽上传图片</div>
+            <div class="upload-hint">支持 JPG / PNG / WebP，大小不超过 10MB</div>
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event)">
+        <div class="recognize-types" style="margin-top:16px;">
+          <span class="tag tag-blue">物品识别</span>
+          <span class="tag tag-blue">文字OCR</span>
+          <span class="tag tag-blue">场景识别</span>
+          <span class="tag tag-blue">人脸检测</span>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary" onclick="startRecognition()">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#fff" stroke-width="1.5"/><circle cx="10" cy="10" r="2.5" stroke="#fff" stroke-width="1.5"/></svg>
+            开始识别
+          </button>
+          <button class="btn btn-secondary" style="margin-left:8px;" onclick="simulateUpload()">模拟上传图片</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>识别结果</h3>
+      </div>
+      <div class="card-body" id="recognitionResult">
+        <div class="recognition-status" style="margin-bottom:12px;">
+          <span class="dot" style="background:var(--text-muted);" id="statusDot"></span>
+          <span style="color:var(--text-muted);" id="statusText">等待上传图片</span>
+        </div>
+        <div class="empty-state" id="emptyResult">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="28" rx="4" stroke="#CBD5E1" stroke-width="2"/><circle cx="17" cy="22" r="3" stroke="#CBD5E1" stroke-width="2"/><path d="M6 34l10-8 8 6 8-10 10 8" stroke="#CBD5E1" stroke-width="2"/></svg>
+          <p style="margin-top:12px;color:var(--text-muted);">请先上传图片并点击"开始识别"</p>
+        </div>
+        <div id="resultList" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>历史识别记录</h3>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <table>
+        <thead>
+          <tr><th>图片</th><th>识别结果</th><th>置信度</th><th>时间</th><th>操作</th></tr>
+        </thead>
+        <tbody id="historyTable">
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const mockHistory = [
+  {img:'',name:'笔记本电脑',category:'电子产品',confidence:98.5,time:'2026-05-25 14:30:22'},
+  {img:'',name:'咖啡杯',category:'日用品',confidence:95.2,time:'2026-05-25 11:15:08'},
+  {img:'',name:'办公桌',category:'家具',confidence:91.7,time:'2026-05-24 16:45:33'},
+  {img:'',name:'绿萝盆栽',category:'植物',confidence:89.3,time:'2026-05-24 09:20:11'},
+  {img:'',name:'键盘',category:'电子产品',confidence:96.1,time:'2026-05-23 18:00:45'},
+];
+
+const mockResults = [
+  {name:'笔记本电脑',category:'电子产品',confidence:98.5},
+  {name:'咖啡杯',category:'日用品',confidence:95.2},
+  {name:'鼠标',category:'电子产品',confidence:92.1},
+  {name:'笔记本',category:'文具',confidence:87.6},
+  {name:'手机支架',category:'电子产品',confidence:85.3},
+];
+
+function getConfidenceClass(val) { return val>=90?'high':val>=75?'medium':'low'; }
+function getConfidenceColor(val) { return val>=90?'var(--success)':val>=75?'var(--warning)':'var(--danger)'; }
+
+function renderHistory() {
+  const tbody = document.getElementById('historyTable');
+  const colors = ['#E8F0FE','#E6F9E8','#FFF8E1','#F3E8FF','#FFEBEE'];
+  tbody.innerHTML = mockHistory.map((h,i) => {
+    const cc = colors[i];
+    const initials = h.name.charAt(0);
+    return `<tr>
+      <td><div class="img-thumb" style="display:flex;align-items:center;justify-content:center;background:${cc};"><span style="font-size:18px;color:var(--text-secondary);">${initials}</span></div></td>
+      <td>${h.name}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="progress-bar" style="width:120px;"><div class="fill ${getConfidenceClass(h.confidence)}" style="width:${h.confidence}%;"></div></div>
+          <span style="font-size:12px;color:${getConfidenceColor(h.confidence)};font-weight:600;">${h.confidence}%</span>
+        </div>
+      </td>
+      <td>${h.time}</td>
+      <td>
+        <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" onclick="viewDetail('${h.name}')">查看</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if(file) {
+    updatePreview(file.name);
+    showToast('图片上传成功，点击"开始识别"进行分析', 'success');
+  }
+}
+
+function simulateUpload() {
+  const names = ['办公室.jpg','产品展示.png','户外场景.webp','人物合影.jpg','文档扫描.png'];
+  const name = names[Math.floor(Math.random()*names.length)];
+  updatePreview(name);
+  showToast('已模拟上传: ' + name, 'success');
+}
+
+function updatePreview(name) {
+  const gradient = ['#667EEA,#764BA2','#F093FB,#F5576C','#4FACFE,#00B8D9','#43E97B,#38F9D7','#F6D365,#FDA085'];
+  const g = gradient[Math.floor(Math.random()*gradient.length)];
+  document.getElementById('previewArea').className = 'preview-area';
+  document.getElementById('previewArea').style.background = `linear-gradient(135deg,${g})`;
+  document.getElementById('previewContent').innerHTML = `
+    <div style="color:#fff;font-size:15px;font-weight:500;">${name}</div>
+    <div style="color:rgba(255,255,255,0.7);font-size:12px;margin-top:8px;">已加载，准备识别</div>
+  `;
+}
+
+function startRecognition() {
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const emptyResult = document.getElementById('emptyResult');
+  const resultList = document.getElementById('resultList');
+
+  statusDot.className = 'dot active';
+  statusText.textContent = '识别中...';
+  statusText.style.color = 'var(--primary)';
+  emptyResult.style.display = 'none';
+  resultList.style.display = 'block';
+  resultList.innerHTML = '<div class="recognizing-animation"><div class="spinner"></div><div class="recognizing-text">正在分析图片<span class="dots"></span></div></div>';
+
+  setTimeout(() => {
+    const shuffled = [...mockResults].sort(()=>Math.random()-0.5).slice(0,4);
+    resultList.innerHTML = shuffled.map(r => `
+      <div class="recognize-result-item">
+        <div style="width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,var(--bg-hover),var(--border));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--primary);">${r.name.charAt(0)}</div>
+        <div class="result-info">
+          <div class="result-name">${r.name}</div>
+          <div class="result-category">${r.category}</div>
+          <div class="result-confidence">
+            <div class="progress-bar" style="width:100%;margin-top:4px;"><div class="fill ${getConfidenceClass(r.confidence)}" style="width:${r.confidence}%;"></div></div>
+            <span style="font-size:11px;color:${getConfidenceColor(r.confidence)};">置信度 ${r.confidence}%</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    statusDot.className = 'dot active';
+    statusDot.style.animation = 'none';
+    statusDot.style.background = 'var(--success)';
+    statusText.textContent = '识别完成';
+    statusText.style.color = 'var(--success)';
+
+    mockHistory.unshift({img:'',name:shuffled[0].name,category:shuffled[0].category,confidence:shuffled[0].confidence,time:new Date().toLocaleString('zh-CN',{hour12:false})});
+    if(mockHistory.length>20) mockHistory.length=20;
+    renderHistory();
+    showToast('识别完成！共识别出 '+shuffled.length+' 个物体', 'success');
+  }, 2000);
+}
+
+function viewDetail(name) {
+  showToast('查看详情: ' + name, 'success');
+}
+
+function showToast(msg, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast ' + (type||'success') + ' show';
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
+
+renderHistory();
+</script>
+</body>
+</html>

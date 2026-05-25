@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网页链接上传 - LegendAI 管理控制台</title>
+<style>
+:root {
+  --primary: #4F6EF7;
+  --primary-dark: #3D5BD6;
+  --primary-light: #5B7BF9;
+  --accent: #00B8D9;
+  --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E8ECF1;
+  --header-bg: #FFFFFF;
+  --text-primary: #1A202C;
+  --text-secondary: #5A6B85;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --card-radius: 12px;
+  --sidebar-w: 240px;
+  --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; display:flex; flex-direction:column; }
+a { text-decoration:none; color:inherit; }
+
+.header { height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; position:fixed; top:0; left:0; right:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+.header-left { display:flex; align-items:center; gap:8px; }
+.header-logo { font-size:18px; font-weight:700; letter-spacing:-0.3px; background:linear-gradient(135deg,var(--primary),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header-logo-sub { font-size:12px; color:var(--text-muted); margin-left:2px; }
+.header-breadcrumb { display:flex; align-items:center; margin-left:32px; gap:6px; font-size:13px; color:var(--text-secondary); }
+.header-breadcrumb span { color:var(--text-muted); }
+.header-breadcrumb .current { color:var(--text-primary); font-weight:500; }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-btn { width:34px; height:34px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:var(--transition); position:relative; }
+.header-btn:hover { background:var(--bg-hover); border-color:var(--primary); }
+.header-btn .badge { position:absolute; top:-4px; right:-4px; width:18px; height:18px; background:#EF4444; color:#fff; font-size:10px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.header-avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; cursor:pointer; }
+
+.layout { display:flex; margin-top:var(--header-h); min-height:calc(100vh - var(--header-h)); }
+.sidebar { width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); flex-shrink:0; overflow-y:auto; padding:12px 0; position:fixed; left:0; top:var(--header-h); bottom:0; }
+.sidebar .nav-group { margin-bottom:4px; }
+.sidebar .nav-group-title { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; padding:8px 16px 4px; letter-spacing:0.5px; }
+.sidebar .nav-item { display:flex; align-items:center; gap:10px; padding:9px 16px; font-size:13px; color:var(--text-secondary); cursor:pointer; transition:var(--transition); border-left:3px solid transparent; position:relative; }
+.sidebar .nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+.sidebar .nav-item.active { background:linear-gradient(90deg,rgba(79,110,247,0.12),rgba(124,77,255,0.06)); color:var(--primary); font-weight:500; border-left-color:var(--primary); }
+.sidebar .nav-item .arrow { margin-left:auto; font-size:10px; transition:var(--transition); }
+.sidebar .nav-sub { padding-left:24px; }
+.sidebar .nav-sub .nav-item { font-size:12px; padding:7px 16px; }
+.main { margin-left:var(--sidebar-w); flex:1; padding:24px; overflow-y:auto; }
+
+.card { background:var(--bg-card); border-radius:var(--card-radius); box-shadow:var(--glow); border:1px solid var(--border); }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); white-space:nowrap; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent2)); color:#fff; }
+.btn-primary:hover { box-shadow:0 4px 14px rgba(79,110,247,0.35); transform:translateY(-1px); }
+.btn-secondary { background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--bg-hover); border-color:var(--primary); }
+.btn-ghost { background:transparent; color:var(--text-secondary); }
+.btn-ghost:hover { background:var(--bg-hover); color:var(--primary); }
+.btn-sm { padding:4px 10px; font-size:12px; }
+.form-input { padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); outline:none; transition:var(--transition); }
+.form-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-select { padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); outline:none; cursor:pointer; transition:var(--transition); }
+.form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-textarea { padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); outline:none; resize:vertical; font-family:inherit; width:100%; transition:var(--transition); }
+.form-textarea:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.tag { display:inline-flex; align-items:center; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:500; }
+.tag-green { background:#ECFDF5; color:#059669; }
+.tag-blue { background:#EFF6FF; color:#2563EB; }
+.tag-yellow { background:#FFFBEB; color:#D97706; }
+.tag-red { background:#FEF2F2; color:#DC2626; }
+.icon-svg { width:16px; height:16px; flex-shrink:0; }
+
+.url-input-row { display:flex; gap:8px; margin-bottom:8px; }
+.url-input-row .form-input { flex:1; }
+.url-list { margin-top:16px; }
+.url-item { display:flex; align-items:center; gap:12px; padding:10px 14px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; background:var(--bg-card); transition:var(--transition); }
+.url-item:hover { background:var(--bg-hover); }
+.url-item .url-index { width:24px; height:24px; border-radius:6px; background:var(--bg-hover); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; color:var(--text-muted); flex-shrink:0; }
+.url-item .url-text { flex:1; font-size:13px; word-break:break-all; color:var(--text-primary); }
+.url-item .url-status { font-size:12px; white-space:nowrap; }
+.url-item .url-time { font-size:11px; color:var(--text-muted); white-space:nowrap; }
+.url-item .url-actions { display:flex; gap:4px; }
+
+.collapsible { margin-top:16px; }
+.collapsible-header { display:flex; align-items:center; gap:8px; padding:12px 16px; background:#F8FAFC; border-radius:8px; cursor:pointer; font-size:13px; font-weight:500; transition:var(--transition); }
+.collapsible-header:hover { background:var(--bg-hover); }
+.collapsible-header .arrow-icon { transition:transform 0.2s; }
+.collapsible-header.open .arrow-icon { transform:rotate(90deg); }
+.collapsible-body { padding:16px; border:1px solid var(--border); border-radius:0 0 8px 8px; display:none; }
+.collapsible-body.open { display:block; }
+.adv-row { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
+.adv-field { flex:1; min-width:180px; }
+.adv-field label { display:block; font-size:12px; color:var(--text-secondary); margin-bottom:4px; font-weight:500; }
+
+table { width:100%; border-collapse:collapse; }
+thead th { background:#F8FAFC; padding:10px 14px; text-align:left; font-size:12px; font-weight:600; color:var(--text-secondary); border-bottom:1px solid var(--border); }
+tbody td { padding:12px 14px; font-size:13px; color:var(--text-primary); border-bottom:1px solid var(--border); }
+tbody tr:hover { background:var(--bg-hover); }
+
+.toast-container { position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:12px 20px; border-radius:10px; background:var(--bg-card); box-shadow:0 4px 20px rgba(0,0,0,0.15); font-size:13px; display:flex; align-items:center; gap:8px; animation:toastIn 0.3s ease; }
+.toast.success { border-left:3px solid #10B981; }
+.toast.error { border-left:3px solid #EF4444; }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+@media (max-width:1024px) { .sidebar { display:none; } .main { margin-left:0; } }
+@media (max-width:640px) { .adv-row { flex-direction:column; } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+      <path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#lg1)" opacity="0.9"/>
+      <path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#lg2)" opacity="0.7"/>
+      <circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/>
+      <defs>
+        <linearGradient id="lg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient>
+        <linearGradient id="lg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient>
+      </defs>
+    </svg>
+    <span class="header-logo">LegendAI</span>
+    <span class="header-logo-sub">管理控制台</span>
+  </div>
+  <div class="header-breadcrumb">
+    <span>LegendAI</span><span>/</span>
+    <span>知识库管理</span><span>/</span>
+    <span class="current">网页链接上传</span>
+  </div>
+  <div class="header-right">
+    <button class="header-btn" onclick="showToast('您有1条新通知','info')">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span class="badge">1</span>
+    </button>
+    <div class="header-avatar">李</div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="nav-group-title">智能体知识库管理</div>
+    <div class="nav-item active" style="font-weight:500;">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      文档处理
+      <span class="arrow">▼</span>
+    </div>
+    <div class="nav-sub">
+      <div class="nav-item" onclick="location.href='legendai-doc-process.html'">常见问题</div>
+      <div class="nav-item" onclick="location.href='legendai-qa-manage.html'">问答管理</div>
+      <div class="nav-item" onclick="location.href='legendai-local-doc.html'">本地文档上传</div>
+      <div class="nav-item active">网页链接上传</div>
+      <div class="nav-item" onclick="location.href='legendai-media-lib.html'">图片/视频素材库</div>
+    </div>
+    <div class="nav-item" onclick="location.href='legendai-version-record.html'">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      知识库状态管理
+      <span class="arrow">▶</span>
+    </div>
+    <div class="nav-group-title">智能体配置中心</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      应用配置
+      <span class="arrow">▶</span>
+    </div>
+    <div class="nav-group-title">场景广场</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      拍照识图
+    </div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">活动配置</div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">投诉配置</div>
+    <div class="nav-item" style="font-size:12px;padding-left:28px;">地图配置</div>
+    <div class="nav-group-title">智能体数据运营</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      AI调用统计
+    </div>
+    <div class="nav-group-title">平台管理</div>
+    <div class="nav-item">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      账号创建
+    </div>
+  </aside>
+
+  <main class="main">
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:20px;">网页链接上传</h2>
+
+    <div class="card" style="padding:20px;margin-bottom:20px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <span style="font-size:13px;font-weight:500;color:var(--text-secondary);">目标知识库：</span>
+        <select class="form-select" id="kbSelect">
+          <option value="">请选择知识库</option>
+          <option value="景区知识库">景区知识库</option>
+          <option value="产品知识库">产品知识库</option>
+          <option value="售后知识库">售后知识库</option>
+          <option value="运营知识库">运营知识库</option>
+        </select>
+      </div>
+
+      <!-- URL input -->
+      <div style="margin-bottom:8px;">
+        <div class="url-input-row">
+          <input type="url" class="form-input" id="urlInput" placeholder="请输入网页 URL，例如 https://docs.example.com/guide" onkeydown="if(event.key==='Enter')addUrl()">
+          <button class="btn btn-primary" onclick="addUrl()">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            添加
+          </button>
+        </div>
+      </div>
+
+      <!-- URL List -->
+      <div class="url-list" id="urlList"></div>
+      <div style="text-align:center;color:var(--text-muted);font-size:13px;padding:8px;" id="urlEmpty">尚未添加任何链接，请在上方输入 URL 并点击添加</div>
+
+      <!-- Start crawl -->
+      <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+        <button class="btn btn-primary" id="startBtn" onclick="startCrawl()" disabled>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+          开始抓取
+        </button>
+      </div>
+    </div>
+
+    <!-- Advanced Settings -->
+    <div class="card collapsible" style="margin-bottom:20px;">
+      <div class="collapsible-header" onclick="toggleAdvanced()">
+        <svg class="icon-svg arrow-icon" id="advArrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        高级设置
+      </div>
+      <div class="collapsible-body" id="advBody">
+        <div class="adv-row">
+          <div class="adv-field">
+            <label>最大抓取深度</label>
+            <select class="form-select" style="width:100%;">
+              <option value="1">1 层（仅当前页面）</option>
+              <option value="2" selected>2 层</option>
+              <option value="3">3 层</option>
+            </select>
+          </div>
+          <div class="adv-field">
+            <label>是否跟随子链接</label>
+            <select class="form-select" style="width:100%;">
+              <option value="yes">是</option>
+              <option value="no" selected>否</option>
+            </select>
+          </div>
+        </div>
+        <div class="adv-row">
+          <div class="adv-field">
+            <label>User-Agent</label>
+            <input type="text" class="form-input" value="LegendAI-Crawler/2.0" style="width:100%;">
+          </div>
+          <div class="adv-field">
+            <label>抓取频率限制</label>
+            <select class="form-select" style="width:100%;">
+              <option value="1">1 秒/次</option>
+              <option value="3" selected>3 秒/次</option>
+              <option value="5">5 秒/次</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch Import -->
+    <div class="card" style="padding:20px;margin-bottom:20px;">
+      <h3 style="font-size:15px;font-weight:600;margin-bottom:12px;">批量导入</h3>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">每行一个 URL，最多 50 个链接</p>
+      <textarea class="form-textarea" id="batchTextarea" rows="4" placeholder="https://docs.example.com/guide&#10;https://blog.example.com/ai&#10;https://help.example.com/faq"></textarea>
+      <div style="margin-top:12px;text-align:right;">
+        <button class="btn btn-secondary" onclick="batchImport()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          导入链接
+        </button>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card" style="padding:20px;">
+      <h3 style="font-size:15px;font-weight:600;margin-bottom:16px;">最近抓取记录</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>序号</th><th>URL</th><th>状态</th><th>添加时间</th><th>操作</th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+let urlQueue = [];
+const statusTagMap = {pending:'tag-blue',processing:'tag-yellow',completed:'tag-green',failed:'tag-red'};
+const statusLabelMap = {pending:'待抓取',processing:'抓取中',completed:'完成',failed:'失败'};
+
+let historyData = [
+  {no:1,url:'https://docs.example.com/guide',status:'completed',time:'2026-05-20 09:15'},
+  {no:2,url:'https://blog.example.com/ai-trends',status:'completed',time:'2026-05-19 16:30'},
+  {no:3,url:'https://help.example.com/tutorial',status:'completed',time:'2026-05-18 14:22'},
+  {no:4,url:'https://wiki.example.com/legendai',status:'failed',time:'2026-05-17 10:45'},
+  {no:5,url:'https://forum.example.com/qna',status:'completed',time:'2026-05-16 08:10'},
+  {no:6,url:'https://api.example.com/docs',status:'processing',time:'2026-05-21 15:30'},
+  {no:7,url:'https://news.example.com/updates',status:'completed',time:'2026-05-15 11:20'},
+  {no:8,url:'https://support.example.com/kb',status:'pending',time:'2026-05-21 17:00'}
+];
+
+function addUrl() {
+  const input = document.getElementById('urlInput');
+  const url = input.value.trim();
+  if (!url) return showToast('请输入URL', 'error');
+  if (!/^https?:\/\/.+/.test(url)) return showToast('请输入有效的URL（以http/https开头）', 'error');
+  if (urlQueue.find(u => u.url === url)) return showToast('该URL已添加', 'error');
+
+  urlQueue.push({url, status:'pending', time:new Date().toISOString().replace('T',' ').substring(0,16)});
+  input.value = '';
+  input.focus();
+  renderUrlList();
+  updateStartBtn();
+}
+
+function renderUrlList() {
+  const container = document.getElementById('urlList');
+  const empty = document.getElementById('urlEmpty');
+  if (urlQueue.length === 0) {
+    container.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  container.innerHTML = urlQueue.map((item,i) => `
+    <div class="url-item">
+      <div class="url-index">${i+1}</div>
+      <div class="url-text">${item.url}</div>
+      <div class="url-status"><span class="tag ${statusTagMap[item.status]}">${statusLabelMap[item.status]}</span></div>
+      <div class="url-time">${item.time}</div>
+      <div class="url-actions">
+        ${item.status==='failed'?`<button class="btn btn-ghost btn-sm" onclick="retryUrl(${i})">重试</button>`:''}
+        <button class="btn btn-ghost btn-sm" style="color:#DC2626;" onclick="deleteUrl(${i})">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteUrl(i) {
+  urlQueue.splice(i, 1);
+  renderUrlList();
+  updateStartBtn();
+}
+
+function retryUrl(i) {
+  urlQueue[i].status = 'pending';
+  renderUrlList();
+  updateStartBtn();
+  showToast('已加入重新抓取队列', 'success');
+}
+
+function batchImport() {
+  const kb = document.getElementById('kbSelect').value;
+  if (!kb) return showToast('请先选择目标知识库', 'error');
+  const text = document.getElementById('batchTextarea').value.trim();
+  if (!text) return showToast('请输入URL列表', 'error');
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+  if (lines.length > 50) return showToast('最多50个链接', 'error');
+  let count = 0;
+  for (const line of lines) {
+    if (!/^https?:\/\/.+/.test(line)) continue;
+    if (urlQueue.find(u => u.url === line)) continue;
+    urlQueue.push({url:line, status:'pending', time:new Date().toISOString().replace('T',' ').substring(0,16)});
+    count++;
+  }
+  document.getElementById('batchTextarea').value = '';
+  renderUrlList();
+  updateStartBtn();
+  showToast(`已导入 ${count} 个链接`, 'success');
+}
+
+function updateStartBtn() {
+  document.getElementById('startBtn').disabled = urlQueue.length === 0 || !urlQueue.some(u => u.status === 'pending');
+}
+
+async function startCrawl() {
+  const kb = document.getElementById('kbSelect').value;
+  if (!kb) return showToast('请选择目标知识库', 'error');
+
+  const pending = urlQueue.filter(u => u.status === 'pending');
+  if (pending.length === 0) return showToast('没有待抓取的链接', 'error');
+
+  for (const item of pending) {
+    item.status = 'processing';
+    renderUrlList();
+    updateStartBtn();
+    await new Promise(r => setTimeout(r, 1500 + Math.random() * 2000));
+
+    const success = Math.random() > 0.2;
+    item.status = success ? 'completed' : 'failed';
+    renderUrlList();
+    historyData.unshift({no:historyData.length+1, url:item.url, status:item.status, time:new Date().toISOString().replace('T',' ').substring(0,16)});
+    renderHistory();
+  }
+  updateStartBtn();
+  showToast('抓取任务已完成', 'success');
+}
+
+function renderHistory() {
+  document.getElementById('historyBody').innerHTML = historyData.map(h => `
+    <tr>
+      <td>${h.no}</td>
+      <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${h.url}</td>
+      <td><span class="tag ${statusTagMap[h.status]}">${statusLabelMap[h.status]}</span></td>
+      <td>${h.time}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="showToast('查看页面: ${h.url}','info')">查看</button>
+        ${h.status==='failed'?`<button class="btn btn-ghost btn-sm" style="color:var(--primary);" onclick="showToast('重新抓取: ${h.url}','success')">重试</button>`:''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function toggleAdvanced() {
+  const body = document.getElementById('advBody');
+  const header = body.previousElementSibling;
+  body.classList.toggle('open');
+  header.classList.toggle('open');
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2800);
+}
+
+renderUrlList();
+renderHistory();
+</script>
+</body>
+</html>

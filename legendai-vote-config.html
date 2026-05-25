@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投票配置 - LegendAI</title>
+<style>
+:root {
+  --primary: #4F6EF7; --primary-dark: #3D5BD6; --primary-light: #5B7BF9;
+  --accent: #00B8D9; --accent2: #7C4DFF;
+  --bg-dark: #F0F2F5; --bg-card: #FFFFFF; --bg-hover: rgba(79,110,247,0.06);
+  --sidebar-bg: #FFFFFF; --sidebar-border: #E8ECF1; --header-bg: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #5A6B85; --text-muted: #94A3B8;
+  --border: #E2E8F0; --card-radius: 12px; --sidebar-w: 240px; --header-h: 56px;
+  --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  --glow: 0 2px 12px rgba(0,0,0,0.06);
+  --tag-green-bg: #E6F9E8; --tag-green-tx: #2E7D32;
+  --tag-blue-bg: #E3F0FF; --tag-blue-tx: #1A5FA8;
+  --tag-yellow-bg: #FFF8E1; --tag-yellow-tx: #B85C00;
+  --tag-red-bg: #FFEBEE; --tag-red-tx: #C62828;
+  --tag-muted-bg: #F1F5F9; --tag-muted-tx: #64748B;
+  --danger: #EF4444; --success: #22C55E; --warning: #F59E0B;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh; }
+.header { position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--header-bg); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+.header .logo { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; color:var(--text-primary); }
+.header-right { margin-left:auto; display:flex; align-items:center; gap:16px; }
+.header-right .avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent2)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+.sidebar { position:fixed; top:var(--header-h); left:0; bottom:0; width:var(--sidebar-w); background:var(--sidebar-bg); border-right:1px solid var(--sidebar-border); overflow-y:auto; padding:16px 12px; z-index:99; display:flex; flex-direction:column; }
+.sidebar .nav-group { margin-bottom:6px; }
+.sidebar .nav-group-title { font-size:11px; text-transform:uppercase; color:var(--text-muted); padding:8px 12px 6px; letter-spacing:0.5px; font-weight:600; }
+.sidebar .nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; cursor:pointer; color:var(--text-secondary); font-size:14px; transition:var(--transition); margin-bottom:2px; }
+.sidebar .nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+.sidebar .nav-item.active { background:var(--bg-hover); color:var(--primary); font-weight:600; }
+.sidebar-footer { border-top:1px solid var(--sidebar-border); padding:14px 12px; margin-top:auto; }
+.sidebar-footer .status-dot { width:8px; height:8px; border-radius:50%; background:var(--success); display:inline-block; margin-right:6px; }
+.sidebar-footer .status-text { font-size:12px; color:var(--text-muted); }
+.main { margin-left:var(--sidebar-w); padding-top:var(--header-h); min-height:100vh; }
+.main-content { padding:24px; }
+.breadcrumb { font-size:13px; color:var(--text-muted); margin-bottom:16px; }
+.breadcrumb span { color:var(--text-secondary); }
+.page-title { font-size:22px; font-weight:700; margin-bottom:24px; color:var(--text-primary); }
+.card { background:var(--bg-card); border-radius:var(--card-radius); border:1px solid var(--border); box-shadow:var(--glow); margin-bottom:20px; }
+.card-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.card-header h3 { font-size:15px; font-weight:600; }
+.card-body { padding:20px; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:8px 18px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); text-decoration:none; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; box-shadow:0 2px 8px rgba(79,110,247,0.3); }
+.btn-primary:hover { box-shadow:0 4px 14px rgba(79,110,247,0.45); transform:translateY(-1px); }
+.btn-secondary { background:var(--bg-card); color:var(--text-secondary); border:1px solid var(--border); }
+.btn-secondary:hover { background:var(--bg-hover); }
+.btn-ghost { background:transparent; color:var(--primary); padding:4px 10px; font-size:13px; border:none; cursor:pointer; border-radius:6px; }
+.btn-ghost:hover { background:var(--bg-hover); }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-danger:hover { opacity:0.9; }
+.btn-sm { padding:4px 12px; font-size:12px; }
+.btn-icon { background:none; border:1px solid var(--border); border-radius:6px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:var(--transition); }
+.btn-icon:hover { background:var(--bg-hover); border-color:var(--primary); }
+.btn-icon.danger:hover { border-color:var(--danger); background:#FEF2F2; }
+.tag { display:inline-flex; align-items:center; padding:3px 10px; border-radius:6px; font-size:12px; font-weight:500; }
+.tag-green { background:var(--tag-green-bg); color:var(--tag-green-tx); }
+.tag-blue { background:var(--tag-blue-bg); color:var(--tag-blue-tx); }
+.tag-yellow { background:var(--tag-yellow-bg); color:var(--tag-yellow-tx); }
+.tag-muted { background:var(--tag-muted-bg); color:var(--tag-muted-tx); }
+.form-input, .form-select, .form-textarea { width:100%; padding:9px 14px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-primary); background:var(--bg-card); transition:var(--transition); font-family:inherit; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.1); }
+.form-textarea { resize:vertical; min-height:80px; }
+.form-select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2394A3B8' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:32px; cursor:pointer; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:13px; font-weight:500; color:var(--text-secondary); margin-bottom:6px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+table { width:100%; border-collapse:collapse; }
+table th { text-align:left; padding:12px 16px; font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; border-bottom:2px solid var(--border); background:var(--bg-card); }
+table td { padding:12px 16px; font-size:13px; border-bottom:1px solid var(--border); }
+table tbody tr { transition:var(--transition); }
+table tbody tr:hover { background:var(--bg-hover); }
+.action-btns { display:flex; gap:6px; }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:200; display:flex; align-items:center; justify-content:center; }
+.modal-overlay.hidden { display:none; }
+.modal { background:var(--bg-card); border-radius:var(--card-radius); width:90%; max-width:600px; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.15); animation:modalIn 0.2s ease; }
+@keyframes modalIn { from { opacity:0; transform:scale(0.95) translateY(-10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+.modal-header { padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-header h3 { font-size:16px; font-weight:600; }
+.modal-close { background:none; border:none; cursor:pointer; padding:4px; border-radius:6px; }
+.modal-close:hover { background:var(--bg-hover); }
+.modal-body { padding:20px; }
+.modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+.toast { position:fixed; top:20px; right:20px; padding:12px 24px; border-radius:8px; color:#fff; font-size:13px; font-weight:500; z-index:300; transition:var(--transition); opacity:0; transform:translateY(-20px); pointer-events:none; }
+.toast.show { opacity:1; transform:translateY(0); }
+.toast.success { background:var(--success); }
+.toast.error { background:var(--danger); }
+.page-toolbar { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.option-input-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.option-input-row .form-input { flex:1; }
+.option-counter { font-size:12px; color:var(--text-muted); margin-top:4px; }
+.toggle-group { display:flex; gap:12px; }
+.toggle-option { display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px 16px; border:2px solid var(--border); border-radius:8px; transition:var(--transition); }
+.toggle-option.active { border-color:var(--primary); background:var(--bg-hover); }
+.toggle-option input { display:none; }
+.chart-container { width:100%; }
+.chart-bar-row { display:flex; align-items:center; margin-bottom:14px; }
+.chart-label { width:80px; font-size:13px; color:var(--text-secondary); text-align:right; padding-right:12px; flex-shrink:0; }
+.chart-bar-wrapper { flex:1; display:flex; align-items:center; gap:8px; }
+.chart-bar { height:28px; border-radius:6px; transition:width 0.5s; display:flex; align-items:center; padding-left:10px; font-size:12px; color:#fff; font-weight:500; min-width:0; }
+.chart-count { font-size:13px; color:var(--text-secondary); white-space:nowrap; min-width:80px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M14 0L27 7.5V17.5L14 25L1 17.5V7.5L14 0Z" fill="url(#hlg1)" opacity="0.9"/><path d="M14 4L23 9.5V15.5L14 21L5 15.5V9.5L14 4Z" fill="url(#hlg2)" opacity="0.7"/><circle cx="14" cy="12" r="3" fill="#fff" opacity="0.9"/><defs><linearGradient id="hlg1" x1="1" y1="0" x2="27" y2="25"><stop stop-color="#4F6EF7"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient><linearGradient id="hlg2" x1="5" y1="4" x2="23" y2="21"><stop stop-color="#00B8D9"/><stop offset="1" stop-color="#4F6EF7"/></linearGradient></defs></svg>
+    <span>LegendAI</span>
+  </div>
+  <div class="header-right">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M15 6.67c-.43-2.46-2.58-4.34-5.17-4.34A5.34 5.34 0 004.5 7.67c0 1.08.65 2.07 1.67 2.5v.5a3.33 3.33 0 00-2.5 3.17V15a.83.83 0 101.66 0v-1.16c0-.92.75-1.67 1.67-1.67h4.17c.92 0 1.67.75 1.67 1.67V15a.83.83 0 101.66 0v-1.16c0-1.42-.95-2.63-2.25-3.09v-.53c.7-.4 1.21-1.08 1.38-1.88h.2a.83.83 0 100-1.67H15zM6.17 7.67a3.67 3.67 0 017.33 0v.83H6.17v-.83z" fill="#94A3B8"/></svg>
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><ellipse cx="10" cy="14.5" rx="7.5" ry="3.5" fill="#E2E8F0"/><circle cx="10" cy="7" r="4" fill="#94A3B8"/></svg>
+    <div class="avatar">王</div>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-group">
+    <div class="nav-group-title">控制台</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>工作台</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">数据管理</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h10"/></svg>用户列表</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="6" y1="12" x2="12" y2="12"/></svg>内容管理</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">场景广场</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2.5"/></svg>拍照识图</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="10" cy="10" r="2"/></svg>活动配置</div>
+    <div class="nav-item active"><svg viewBox="0 0 20 20"><path d="M4 4h12v4H4zM4 10h12v4H4zM4 16h12v-2H4z"/></svg>投票配置</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h10"/></svg>投诉建议管理</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">系统设置</div>
+    <div class="nav-item"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5.05 5.05l1.41 1.41M13.54 13.54l1.41 1.41M5.05 14.95l1.41-1.41M13.54 6.46l1.41-1.41"/></svg>系统配置</div>
+  </div>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span><span class="status-text">系统运行正常</span></div>
+    <div class="status-text" style="margin-top:4px;">v2.4.1</div>
+  </div>
+</aside>
+
+<main class="main">
+<div class="main-content">
+  <div class="breadcrumb">LegendAI &gt; <span>场景广场</span> &gt; <span>投票配置</span></div>
+  <div class="page-title">投票配置</div>
+
+  <div class="page-toolbar">
+    <button class="btn btn-primary" onclick="openAddModal()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      新增投票
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-body" style="padding:0;">
+      <table>
+        <thead>
+          <tr><th>投票标题</th><th>投票类型</th><th>选项数</th><th>参与人数</th><th>状态</th><th>截止时间</th><th>操作</th></tr>
+        </thead>
+        <tbody id="voteTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</main>
+
+<!-- Add/Edit Vote Modal -->
+<div class="modal-overlay hidden" id="voteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">新增投票</h3>
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>投票标题 *</label>
+        <input type="text" class="form-input" id="voteTitle" placeholder="请输入投票标题">
+      </div>
+      <div class="form-group">
+        <label>投票描述</label>
+        <textarea class="form-textarea" id="voteDesc" placeholder="请输入投票描述（选填）"></textarea>
+      </div>
+      <div class="form-group">
+        <label>投票选项（最少2个，最多10个）</label>
+        <div id="optionsContainer"></div>
+        <div class="option-counter" id="optionCounter"></div>
+        <button class="btn btn-secondary btn-sm" onclick="addOption()" style="margin-top:8px;" id="addOptionBtn">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          添加选项
+        </button>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>投票类型 *</label>
+          <div class="toggle-group" id="voteTypeGroup">
+            <label class="toggle-option active" onclick="selectVoteType('single',this)">
+              <input type="radio" name="voteType" value="single" checked>
+              <span style="font-size:13px;">单选</span>
+            </label>
+            <label class="toggle-option" onclick="selectVoteType('multiple',this)">
+              <input type="radio" name="voteType" value="multiple">
+              <span style="font-size:13px;">多选</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>截止时间 *</label>
+          <input type="datetime-local" class="form-input" id="voteDeadline">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>匿名投票</label>
+        <div class="toggle-group" id="anonymousGroup">
+          <label class="toggle-option active" onclick="selectAnonymous(true,this)">
+            <input type="radio" name="anonymous" value="true" checked>
+            <span style="font-size:13px;">是</span>
+          </label>
+          <label class="toggle-option" onclick="selectAnonymous(false,this)">
+            <input type="radio" name="anonymous" value="false">
+            <span style="font-size:13px;">否</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveVote()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vote Detail Modal -->
+<div class="modal-overlay hidden" id="detailModal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <h3 id="detailTitle">投票详情</h3>
+      <button class="modal-close" onclick="closeDetailModal()">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:20px;">
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">投票描述</div>
+        <div style="font-size:14px;" id="detailDesc">-</div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <span class="tag tag-blue" id="detailType">单选</span>
+        <span style="margin-left:8px;font-size:12px;color:var(--text-muted);">总票数: <strong id="detailTotal">0</strong></span>
+      </div>
+      <div class="chart-container" id="chartContainer"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeDetailModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const barColors = ['#4F6EF7','#7C4DFF','#00B8D9','#22C55E','#F59E0B','#EF4444','#EC4899','#8B5CF6','#14B8A6','#F97316'];
+
+let votes = [
+  {id:1,title:'2026年Q2优秀团队评选',type:'single',options:[{text:'研发一部',count:342},{text:'销售部',count:289},{text:'产品部',count:256},{text:'运营部',count:198}],participants:1085,status:'进行中',deadline:'2026-06-30 23:59',desc:'评选本季度表现最突出的团队',anonymous:true},
+  {id:2,title:'公司年度团建地点选择',type:'multiple',options:[{text:'三亚海滩',count:423},{text:'云南丽江',count:356},{text:'黄山徒步',count:278},{text:'成都美食',count:315}],participants:1372,status:'进行中',deadline:'2026-05-28 18:00',desc:'请选择你最想去的团建地点（可多选）',anonymous:false},
+  {id:3,title:'Logo设计方案投票',type:'single',options:[{text:'方案A',count:156},{text:'方案B',count:203},{text:'方案C',count:89}],participants:448,status:'已结束',deadline:'2026-05-15 18:00',desc:'选出你最喜欢的Logo设计方案',anonymous:true},
+  {id:4,title:'食堂菜单改良意见征集',type:'multiple',options:[{text:'增加素食选项',count:234},{text:'增加地方特色菜',count:312},{text:'提高早餐质量',count:189},{text:'延长晚餐时间',count:145}],participants:880,status:'已结束',deadline:'2026-04-30 23:59',desc:'对食堂服务提出宝贵意见',anonymous:true},
+  {id:5,title:'2026年下半年培训需求',type:'multiple',options:[{text:'AI技术',count:298},{text:'项目管理',count:234},{text:'英语口语',count:167},{text:'数据分析',count:201},{text:'职场沟通',count:156}],participants:1056,status:'进行中',deadline:'2026-06-15 18:00',desc:'选择你希望参加的培训课程',anonymous:false},
+  {id:6,title:'新增福利项目投票',type:'single',options:[{text:'补充医疗保险',count:0},{text:'健身房补贴',count:0},{text:'子女教育基金',count:0}],participants:0,status:'未开始',deadline:'2026-07-01 10:00',desc:'投票决定公司新增的福利项目',anonymous:false},
+];
+
+let editingId = null;
+let pendingOptions = ['',''];
+
+function getStatusTag(s) { const m={'进行中':'tag-green','已结束':'tag-muted','未开始':'tag-blue'}; return `<span class="tag ${m[s]||'tag-muted'}">${s}</span>`; }
+function getTypeTag(t) { return t==='single'?'<span class="tag tag-blue">单选</span>':'<span class="tag tag-yellow">多选</span>'; }
+
+function renderTable() {
+  document.getElementById('voteTable').innerHTML = votes.map(v => `
+    <tr>
+      <td style="font-weight:500;">${v.title}</td>
+      <td>${getTypeTag(v.type)}</td>
+      <td>${v.options.length}</td>
+      <td>${v.participants.toLocaleString()}</td>
+      <td>${getStatusTag(v.status)}</td>
+      <td>${v.deadline}</td>
+      <td>
+        <div class="action-btns">
+          <button class="btn btn-ghost" onclick="viewDetail(${v.id})">查看详情</button>
+          <button class="btn btn-ghost" onclick="editVote(${v.id})">编辑</button>
+          <button class="btn btn-ghost" style="color:var(--danger);" onclick="deleteVote(${v.id})">删除</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = '新增投票';
+  document.getElementById('voteTitle').value = '';
+  document.getElementById('voteDesc').value = '';
+  document.getElementById('voteDeadline').value = '';
+  pendingOptions = ['',''];
+  renderOptions();
+  selectVoteType('single', document.querySelector('#voteTypeGroup .toggle-option'));
+  selectAnonymous(true, document.querySelector('#anonymousGroup .toggle-option'));
+  document.getElementById('voteModal').classList.remove('hidden');
+}
+
+function editVote(id) {
+  const v = votes.find(x => x.id === id);
+  if(!v) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = '编辑投票';
+  document.getElementById('voteTitle').value = v.title;
+  document.getElementById('voteDesc').value = v.desc||'';
+  document.getElementById('voteDeadline').value = (v.deadline||'').replace(' ','T');
+  pendingOptions = v.options.map(o => o.text);
+  renderOptions();
+  const typeOpt = document.querySelector(`#voteTypeGroup input[value="${v.type}"]`);
+  if(typeOpt) selectVoteType(v.type, typeOpt.parentElement);
+  const anonOpt = document.querySelector(`#anonymousGroup input[value="${v.anonymous}"]`);
+  if(anonOpt) selectAnonymous(v.anonymous === 'true', anonOpt.parentElement);
+  document.getElementById('voteModal').classList.remove('hidden');
+}
+
+function renderOptions() {
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = pendingOptions.map((opt, i) => `
+    <div class="option-input-row">
+      <span style="font-size:12px;color:var(--text-muted);width:20px;">${i+1}.</span>
+      <input type="text" class="form-input" value="${escapeHtml(opt)}" placeholder="选项${i+1}" oninput="updateOption(${i},this.value)">
+      ${pendingOptions.length > 2 ? `<button class="btn-icon danger" onclick="removeOption(${i})" title="删除">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3l8 8M11 3L3 11" stroke="#EF4444" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>` : ''}
+    </div>
+  `).join('');
+  document.getElementById('optionCounter').textContent = `共 ${pendingOptions.length} 个选项`;
+  document.getElementById('addOptionBtn').style.display = pendingOptions.length >= 10 ? 'none' : '';
+}
+
+function updateOption(i, val) { pendingOptions[i] = val; }
+function addOption() {
+  if(pendingOptions.length >= 10) { showToast('最多添加10个选项', 'error'); return; }
+  pendingOptions.push('');
+  renderOptions();
+}
+function removeOption(i) {
+  if(pendingOptions.length <= 2) { showToast('至少保留2个选项', 'error'); return; }
+  pendingOptions.splice(i, 1);
+  renderOptions();
+}
+function selectVoteType(type, el) {
+  document.querySelectorAll('#voteTypeGroup .toggle-option').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  el.querySelector('input').checked = true;
+}
+function selectAnonymous(val, el) {
+  document.querySelectorAll('#anonymousGroup .toggle-option').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  el.querySelector('input').checked = true;
+}
+function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function saveVote() {
+  const title = document.getElementById('voteTitle').value.trim();
+  const desc = document.getElementById('voteDesc').value.trim();
+  const deadline = document.getElementById('voteDeadline').value.replace('T',' ');
+  const type = document.querySelector('input[name="voteType"]:checked').value;
+  const anonymous = document.querySelector('input[name="anonymous"]:checked').value === 'true';
+
+  if(!title) { showToast('请输入投票标题', 'error'); return; }
+  if(!deadline) { showToast('请设置截止时间', 'error'); return; }
+  const validOptions = pendingOptions.filter(o => o.trim());
+  if(validOptions.length < 2) { showToast('至少填写2个选项', 'error'); return; }
+
+  const now = new Date();
+  const dDate = new Date(deadline);
+  let status = '未开始';
+  if(now > dDate) status = '已结束';
+
+  if(editingId) {
+    const idx = votes.findIndex(x => x.id === editingId);
+    if(idx >= 0) {
+      votes[idx] = {
+        ...votes[idx], title, desc, deadline, type, anonymous,
+        status: votes[idx].participants > 0 ? votes[idx].status : status,
+        options: validOptions.map(o => {
+          const old = votes[idx].options.find(x => x.text === o);
+          return {text:o, count: old ? old.count : 0};
+        })
+      };
+    }
+    showToast('投票更新成功', 'success');
+  } else {
+    const newId = Math.max(...votes.map(x=>x.id), 0) + 1;
+    votes.push({id:newId, title, desc, type, options:validOptions.map(o=>({text:o,count:0})), participants:0, status, deadline, anonymous});
+    showToast('投票创建成功', 'success');
+  }
+  closeModal();
+  renderTable();
+}
+
+function viewDetail(id) {
+  const v = votes.find(x => x.id === id);
+  if(!v) return;
+  document.getElementById('detailTitle').textContent = v.title;
+  document.getElementById('detailDesc').textContent = v.desc || '暂无描述';
+  document.getElementById('detailType').textContent = v.type === 'single' ? '单选' : '多选';
+
+  const total = v.options.reduce((s,o) => s + o.count, 0);
+  document.getElementById('detailTotal').textContent = total.toLocaleString();
+  const maxCount = Math.max(...v.options.map(o => o.count), 1);
+
+  document.getElementById('chartContainer').innerHTML = v.options.map((o, i) => {
+    const pct = total > 0 ? ((o.count / total) * 100) : 0;
+    const width = total > 0 ? ((o.count / maxCount) * 100) : 0;
+    return `<div class="chart-bar-row">
+      <div class="chart-label">${escapeHtml(o.text)}</div>
+      <div class="chart-bar-wrapper">
+        <div class="chart-bar" style="width:${Math.max(width, 2)}%; background:${barColors[i % barColors.length]};">${pct >= 10 ? pct.toFixed(1) + '%' : ''}</div>
+        <div class="chart-count">${o.count} 票</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('detailModal').classList.remove('hidden');
+}
+
+function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); }
+
+function deleteVote(id) {
+  const v = votes.find(x => x.id === id);
+  if(!v) return;
+  if(confirm(`确定删除投票"${v.title}"？`)) {
+    votes = votes.filter(x => x.id !== id);
+    renderTable();
+    showToast('投票已删除', 'success');
+  }
+}
+
+function closeModal() { document.getElementById('voteModal').classList.add('hidden'); }
+
+function showToast(msg, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast ' + (type||'success') + ' show';
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
+
+renderTable();
+</script>
+</body>
+</html>
